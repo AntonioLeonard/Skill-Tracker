@@ -1,0 +1,2679 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Individual Skill Learning Tracker built with HTML5, CSS3, Vanilla JavaScript, and Supabase."
+    />
+    <title>Skill Tracker — Learning Workspace</title>
+    <link rel="icon" type="image/svg+xml" href="./assets/icons/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./css/reset.css" />
+    <link rel="stylesheet" href="./css/variables.css" />
+    <link rel="stylesheet" href="./css/layout.css" />
+    <link rel="stylesheet" href="./css/components.css" />
+  </head>
+  <body>
+    <!-- ====================================================================
+         AUTHENTICATION SHELL (Visible only when unauthenticated or resetting)
+         ==================================================================== -->
+    <div id="auth-shell" class="auth-layout">
+      <div class="auth-container">
+        <div class="auth-brand">
+          <img
+            src="./assets/icons/favicon.svg"
+            alt=""
+            class="auth-brand__logo"
+            width="40"
+            height="40"
+          />
+          <div>
+            <div class="brand__name">Skill Tracker</div>
+            <div class="brand__tag">Individual Skill Learning Workspace</div>
+          </div>
+        </div>
+
+        <div id="auth-config-banner" class="alert alert--info" hidden>
+          Supabase credentials are not configured yet. Update
+          <code>js/config/supabaseConfig.js</code> and run
+          <code>supabase/migrations/001_create_profiles.sql</code> to enable live
+          authentication.
+        </div>
+
+        <!-- 1. Login Page -->
+        <section
+          class="auth-card auth-panel"
+          data-auth-view="/login"
+          aria-labelledby="login-heading"
+        >
+          <div class="auth-card__header">
+            <h1 id="login-heading" class="auth-card__title">Sign in</h1>
+            <p class="auth-card__subtitle">
+              Access your skill tracker and learning progress.
+            </p>
+          </div>
+
+          <div id="login-alert" class="alert" role="alert" hidden></div>
+
+          <form id="login-form" class="stack-md" novalidate>
+            <div class="form-group">
+              <label for="login-email" class="form-label">Email address</label>
+              <input
+                id="login-email"
+                name="email"
+                type="email"
+                class="input"
+                autocomplete="email"
+                placeholder="you@example.com"
+                required
+              />
+              <span id="login-email-error" class="field-error" hidden></span>
+            </div>
+
+            <div class="form-group">
+              <div class="form-row-between">
+                <label for="login-password" class="form-label">Password</label>
+                <a href="#/forgot-password" class="auth-link">Forgot password?</a>
+              </div>
+              <div class="password-field">
+                <input
+                  id="login-password"
+                  name="password"
+                  type="password"
+                  class="input"
+                  autocomplete="current-password"
+                  placeholder="Enter your password"
+                  required
+                />
+                <button
+                  type="button"
+                  class="password-toggle"
+                  data-password-toggle="login-password"
+                  aria-label="Show password"
+                  aria-pressed="false"
+                >
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+                    <circle cx="12" cy="12" r="3" />
+                  </svg>
+                </button>
+              </div>
+              <span id="login-password-error" class="field-error" hidden></span>
+            </div>
+
+            <button
+              id="login-submit-btn"
+              type="submit"
+              class="btn btn--primary btn--full"
+            >
+              Sign in
+            </button>
+          </form>
+
+          <div class="auth-card__footer">
+            <span>New to Skill Tracker?</span>
+            <a href="#/register" class="auth-link">Create an account</a>
+          </div>
+        </section>
+
+        <!-- 2. Registration Page -->
+        <section
+          class="auth-card auth-panel"
+          data-auth-view="/register"
+          hidden
+          aria-labelledby="register-heading"
+        >
+          <div class="auth-card__header">
+            <h1 id="register-heading" class="auth-card__title">Create account</h1>
+            <p class="auth-card__subtitle">
+              Set up your personal workspace to track skills and study hours.
+            </p>
+          </div>
+
+          <div id="register-alert" class="alert" role="alert" hidden></div>
+
+          <form id="register-form" class="stack-md" novalidate>
+            <div class="form-group">
+              <label for="register-name" class="form-label">Full name</label>
+              <input
+                id="register-name"
+                name="fullName"
+                type="text"
+                class="input"
+                autocomplete="name"
+                placeholder="Alex Rivera"
+                required
+              />
+              <span id="register-name-error" class="field-error" hidden></span>
+            </div>
+
+            <div class="form-group">
+              <label for="register-email" class="form-label">Email address</label>
+              <input
+                id="register-email"
+                name="email"
+                type="email"
+                class="input"
+                autocomplete="email"
+                placeholder="you@example.com"
+                required
+              />
+              <span id="register-email-error" class="field-error" hidden></span>
+            </div>
+
+            <div class="form-group">
+              <label for="register-password" class="form-label">Password</label>
+              <div class="password-field">
+                <input
+                  id="register-password"
+                  name="password"
+                  type="password"
+                  class="input"
+                  autocomplete="new-password"
+                  placeholder="At least 8 characters"
+                  required
+                />
+                <button
+                  type="button"
+                  class="password-toggle"
+                  data-password-toggle="register-password"
+                  aria-label="Show password"
+                  aria-pressed="false"
+                >
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+                    <circle cx="12" cy="12" r="3" />
+                  </svg>
+                </button>
+              </div>
+              <span id="register-password-error" class="field-error" hidden></span>
+            </div>
+
+            <div class="form-group">
+              <label for="register-confirm-password" class="form-label">
+                Confirm password
+              </label>
+              <div class="password-field">
+                <input
+                  id="register-confirm-password"
+                  name="confirmPassword"
+                  type="password"
+                  class="input"
+                  autocomplete="new-password"
+                  placeholder="Re-enter your password"
+                  required
+                />
+                <button
+                  type="button"
+                  class="password-toggle"
+                  data-password-toggle="register-confirm-password"
+                  aria-label="Show password"
+                  aria-pressed="false"
+                >
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+                    <circle cx="12" cy="12" r="3" />
+                  </svg>
+                </button>
+              </div>
+              <span
+                id="register-confirm-password-error"
+                class="field-error"
+                hidden
+              ></span>
+            </div>
+
+            <button
+              id="register-submit-btn"
+              type="submit"
+              class="btn btn--primary btn--full"
+            >
+              Create account
+            </button>
+          </form>
+
+          <div class="auth-card__footer">
+            <span>Already have an account?</span>
+            <a href="#/login" class="auth-link">Sign in</a>
+          </div>
+        </section>
+
+        <!-- 3. Forgot Password Page -->
+        <section
+          class="auth-card auth-panel"
+          data-auth-view="/forgot-password"
+          hidden
+          aria-labelledby="forgot-heading"
+        >
+          <div class="auth-card__header">
+            <h1 id="forgot-heading" class="auth-card__title">Reset password</h1>
+            <p class="auth-card__subtitle">
+              Enter your account email and we will send a password recovery link.
+            </p>
+          </div>
+
+          <div id="forgot-alert" class="alert" role="alert" hidden></div>
+
+          <form id="forgot-password-form" class="stack-md" novalidate>
+            <div class="form-group">
+              <label for="forgot-email" class="form-label">Email address</label>
+              <input
+                id="forgot-email"
+                name="email"
+                type="email"
+                class="input"
+                autocomplete="email"
+                placeholder="you@example.com"
+                required
+              />
+              <span id="forgot-email-error" class="field-error" hidden></span>
+            </div>
+
+            <button
+              id="forgot-submit-btn"
+              type="submit"
+              class="btn btn--primary btn--full"
+            >
+              Send reset link
+            </button>
+          </form>
+
+          <div class="auth-card__footer">
+            <span>Remembered your password?</span>
+            <a href="#/login" class="auth-link">Back to sign in</a>
+          </div>
+        </section>
+
+        <!-- 3b. Password Recovery Completion Form -->
+        <section
+          class="auth-card auth-panel"
+          data-auth-view="/reset-password"
+          hidden
+          aria-labelledby="reset-heading"
+        >
+          <div class="auth-card__header">
+            <h1 id="reset-heading" class="auth-card__title">
+              Set new password
+            </h1>
+            <p class="auth-card__subtitle">
+              Choose a strong password for your Skill Tracker account.
+            </p>
+          </div>
+
+          <div id="reset-alert" class="alert" role="alert" hidden></div>
+
+          <form id="reset-password-form" class="stack-md" novalidate>
+            <div class="form-group">
+              <label for="reset-password" class="form-label">New password</label>
+              <div class="password-field">
+                <input
+                  id="reset-password"
+                  name="password"
+                  type="password"
+                  class="input"
+                  autocomplete="new-password"
+                  placeholder="At least 8 characters"
+                  required
+                />
+                <button
+                  type="button"
+                  class="password-toggle"
+                  data-password-toggle="reset-password"
+                  aria-label="Show password"
+                  aria-pressed="false"
+                >
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+                    <circle cx="12" cy="12" r="3" />
+                  </svg>
+                </button>
+              </div>
+              <span id="reset-password-error" class="field-error" hidden></span>
+            </div>
+
+            <div class="form-group">
+              <label for="reset-confirm-password" class="form-label">
+                Confirm new password
+              </label>
+              <div class="password-field">
+                <input
+                  id="reset-confirm-password"
+                  name="confirmPassword"
+                  type="password"
+                  class="input"
+                  autocomplete="new-password"
+                  placeholder="Re-enter your new password"
+                  required
+                />
+                <button
+                  type="button"
+                  class="password-toggle"
+                  data-password-toggle="reset-confirm-password"
+                  aria-label="Show password"
+                  aria-pressed="false"
+                >
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+                    <circle cx="12" cy="12" r="3" />
+                  </svg>
+                </button>
+              </div>
+              <span
+                id="reset-confirm-password-error"
+                class="field-error"
+                hidden
+              ></span>
+            </div>
+
+            <button
+              id="reset-submit-btn"
+              type="submit"
+              class="btn btn--primary btn--full"
+            >
+              Update password
+            </button>
+          </form>
+
+          <div class="auth-card__footer">
+            <span>Finished updating?</span>
+            <a href="#/login" class="auth-link">Back to sign in</a>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- ====================================================================
+         PROTECTED WORKSPACE SHELL (Visible only when authenticated)
+         ==================================================================== -->
+    <div id="workspace-shell" class="app-layout" hidden>
+      <!-- Professional Sidebar Navigation -->
+      <aside id="sidebar" class="sidebar" aria-label="Primary sidebar">
+        <div class="sidebar__header">
+          <a href="#/" class="brand">
+            <img
+              src="./assets/icons/favicon.svg"
+              alt=""
+              class="brand__logo"
+              width="32"
+              height="32"
+            />
+            <div>
+              <div class="brand__name">Skill Tracker</div>
+              <div class="brand__tag">Learning Workspace</div>
+            </div>
+          </a>
+        </div>
+
+        <nav class="sidebar__nav" aria-label="Workspace navigation">
+          <div class="sidebar__section">
+            <div class="nav-section-label">Workspace</div>
+
+            <a href="#/" class="nav-item is-active" data-route="/">
+              <svg class="nav-item__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="3" width="7" height="9" rx="1" />
+                <rect x="14" y="3" width="7" height="5" rx="1" />
+                <rect x="14" y="12" width="7" height="9" rx="1" />
+                <rect x="3" y="16" width="7" height="5" rx="1" />
+              </svg>
+              <span>Dashboard</span>
+            </a>
+
+            <a href="#/skills" class="nav-item" data-route="/skills">
+              <svg class="nav-item__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
+              </svg>
+              <span>My Skills</span>
+            </a>
+
+            <a href="#/planner" class="nav-item" data-route="/planner">
+              <svg class="nav-item__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="4" width="18" height="18" rx="2" />
+                <line x1="16" y1="2" x2="16" y2="6" />
+                <line x1="8" y1="2" x2="8" y2="6" />
+                <line x1="3" y1="10" x2="21" y2="10" />
+              </svg>
+              <span>12-Week Planner</span>
+            </a>
+
+            <a href="#/practice" class="nav-item" data-route="/practice">
+              <svg class="nav-item__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" />
+                <polyline points="12 7 12 12 15 14" />
+              </svg>
+              <span>Daily Progress</span>
+            </a>
+
+            <a href="#/analytics" class="nav-item" data-route="/analytics">
+              <svg class="nav-item__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="18" y1="20" x2="18" y2="10" />
+                <line x1="12" y1="20" x2="12" y2="4" />
+                <line x1="6" y1="20" x2="6" y2="14" />
+              </svg>
+              <span>History &amp; Analytics</span>
+            </a>
+
+            <a href="#/profile" class="nav-item" data-route="/profile">
+              <svg class="nav-item__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M20 21a8 8 0 0 0-16 0" />
+                <circle cx="12" cy="7" r="4" />
+              </svg>
+              <span>Profile</span>
+            </a>
+          </div>
+        </nav>
+
+        <div class="sidebar__footer">
+          <div class="workspace-user-row">
+            <a href="#/profile" class="workspace-user">
+              <div
+                id="sidebar-user-avatar"
+                class="workspace-user__avatar"
+                aria-hidden="true"
+              >
+                IL
+              </div>
+              <div>
+                <div id="sidebar-user-name" class="workspace-user__name">
+                  Learner
+                </div>
+                <div id="sidebar-user-email" class="workspace-user__role">
+                  View profile
+                </div>
+              </div>
+            </a>
+
+            <button
+              id="sidebar-logout-btn"
+              type="button"
+              class="btn btn--outline btn--sm btn--full"
+            >
+              Sign out
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Main Column -->
+      <div class="app-content">
+        <!-- Top Navigation Bar -->
+        <header class="topbar">
+          <div class="topbar__left">
+            <div class="topbar__title-group">
+              <h1 id="page-title" class="topbar__title">Dashboard</h1>
+              <p id="page-subtitle" class="topbar__subtitle">
+                Live learning overview &amp; real-time progress analytics.
+              </p>
+            </div>
+          </div>
+
+          <div class="topbar__right">
+            <div class="topbar__search">
+              <label for="topbar-search-input" class="form-label" hidden>Search skills</label>
+              <input
+                id="topbar-search-input"
+                type="search"
+                class="input input--search"
+                placeholder="Search skills..."
+                aria-label="Search skills"
+              />
+            </div>
+          </div>
+        </header>
+
+        <!-- Main Workspace Views -->
+        <main id="main-content" class="main-content">
+          <!-- VIEW 1: Live Dashboard -->
+          <section class="view-panel" data-view="/" aria-labelledby="dashboard-heading">
+            <div class="page-header">
+              <div>
+                <div class="btn-group">
+                  <h2 id="dashboard-heading" class="page-header__title">
+                    Learning Dashboard
+                  </h2>
+                  <span id="dashboard-realtime-badge" class="badge badge--neutral">
+                    Realtime: Connecting...
+                  </span>
+                </div>
+                <p class="page-header__subtitle">
+                  Live overview synchronized across skills, 12-week plans, tasks, and daily study records.
+                </p>
+              </div>
+              <div class="btn-group">
+                <button type="button" id="dashboard-add-skill-btn" class="btn btn--primary">+ Add Skill</button>
+                <a href="#/practice" class="btn btn--secondary">Log Progress</a>
+              </div>
+            </div>
+
+            <div id="dashboard-content" class="stack-lg">
+              <!-- 1–5: Core KPI Summary Row -->
+              <div class="kpi-grid kpi-grid--five">
+                <article class="kpi-card">
+                  <span class="kpi-card__label">Total Skills</span>
+                  <span id="kpi-total-skills" class="kpi-card__value">0</span>
+                  <span class="kpi-card__meta">Tracked in workspace</span>
+                </article>
+
+                <article class="kpi-card">
+                  <span class="kpi-card__label">Active Learning Plans</span>
+                  <span id="kpi-active-plans" class="kpi-card__value">0</span>
+                  <span class="kpi-card__meta">12-week roadmaps</span>
+                </article>
+
+                <article class="kpi-card">
+                  <span class="kpi-card__label">Completed Tasks</span>
+                  <span id="kpi-completed-tasks" class="kpi-card__value">0</span>
+                  <span id="kpi-tasks-meta" class="kpi-card__meta">of 0 total tasks</span>
+                </article>
+
+                <article class="kpi-card">
+                  <span class="kpi-card__label">Total Learning Hours</span>
+                  <span id="kpi-total-hours" class="kpi-card__value">0.0 hrs</span>
+                  <span class="kpi-card__meta">Sum of logged sessions</span>
+                </article>
+
+                <article class="kpi-card kpi-card--accent">
+                  <span class="kpi-card__label">Overall Progress</span>
+                  <span id="kpi-overall-progress" class="kpi-card__value">0%</span>
+                  <span id="kpi-overall-progress-meta" class="kpi-card__meta">
+                    Completed / total tasks
+                  </span>
+                </article>
+              </div>
+
+              <!-- 6–7: Charts Row -->
+              <div class="grid-2">
+                <!-- 6. Weekly Learning Activity Chart -->
+                <article class="card">
+                  <div class="card__header">
+                    <div>
+                      <h3 class="card__title">Weekly Learning Activity</h3>
+                      <p class="card__subtitle">
+                        Daily study duration over the last 7 days
+                      </p>
+                    </div>
+                    <span id="dashboard-weekly-total-label" class="badge badge--sage">
+                      0.0 hrs this week
+                    </span>
+                  </div>
+                  <div id="dashboard-weekly-chart" class="chart-container"></div>
+                </article>
+
+                <!-- 7. Skill-wise Progress Chart -->
+                <article class="card">
+                  <div class="card__header">
+                    <div>
+                      <h3 class="card__title">Skill-wise Progress</h3>
+                      <p class="card__subtitle">
+                        Completed tasks / total tasks per skill
+                      </p>
+                    </div>
+                    <a href="#/skills" class="btn btn--ghost btn--sm">Manage skills</a>
+                  </div>
+                  <p id="dashboard-skill-chart-empty" class="table-cell-sub" hidden>
+                    Add a skill to visualize skill-wise progress.
+                  </p>
+                  <div id="dashboard-skill-chart" class="skill-chart-list"></div>
+                </article>
+              </div>
+
+              <!-- 8–9: Recent Learning Activities + Upcoming Deadlines -->
+              <div class="dashboard-grid">
+                <div class="stack-lg">
+                  <!-- 8. Recent Learning Activities -->
+                  <article class="card">
+                    <div class="card__header">
+                      <div>
+                        <h3 class="card__title">Recent Learning Activities</h3>
+                        <p class="card__subtitle">Latest daily progress records</p>
+                      </div>
+                      <a href="#/practice" class="btn btn--ghost btn--sm">View all</a>
+                    </div>
+
+                    <ul id="dashboard-recent-logs" class="item-list">
+                      <li class="item-list__row">
+                        <div class="table-cell-sub">
+                          No daily learning records logged yet.
+                        </div>
+                      </li>
+                    </ul>
+                  </article>
+
+                  <!-- Weekly Focus Goal -->
+                  <article class="card card--secondary">
+                    <div class="card__header">
+                      <div>
+                        <h3 class="card__title">Weekly Focus Goal</h3>
+                        <p class="card__subtitle">
+                          Study hours logged over the last 7 days
+                        </p>
+                      </div>
+                      <span class="badge badge--gold">Weekly Target</span>
+                    </div>
+
+                    <div class="progress">
+                      <div class="progress__header">
+                        <span id="dashboard-weekly-label" class="progress__label">
+                          0.0 of 5.0 planned study hours
+                        </span>
+                        <span id="dashboard-weekly-percent" class="progress__value">
+                          0%
+                        </span>
+                      </div>
+                      <div class="progress__track" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100">
+                        <div id="dashboard-weekly-fill" class="progress__fill progress__fill--gold"></div>
+                      </div>
+                    </div>
+                  </article>
+                </div>
+
+                <!-- 9. Upcoming Deadlines -->
+                <article class="card card--highlight">
+                  <div class="card__header">
+                    <div>
+                      <h3 class="card__title">Upcoming Deadlines</h3>
+                      <p class="card__subtitle">
+                        Pending tasks across all active plans
+                      </p>
+                    </div>
+                    <a href="#/planner" class="btn btn--ghost btn--sm">Open planner</a>
+                  </div>
+
+                  <p id="dashboard-upcoming-empty" class="table-cell-sub">
+                    No pending deadlines right now.
+                  </p>
+                  <div id="dashboard-upcoming-deadlines"></div>
+                </article>
+              </div>
+
+              <!-- 10. Overall 12-Week Learning Timeline -->
+              <article class="card">
+                <div class="card__header">
+                  <div>
+                    <h3 class="card__title">12-Week Learning Timeline</h3>
+                    <p class="card__subtitle">
+                      Aggregated Week 1–12 task completion across your learning plans
+                    </p>
+                  </div>
+                  <a href="#/planner" class="btn btn--outline btn--sm">Open 12-Week Planner</a>
+                </div>
+
+                <div id="dashboard-timeline-grid" class="timeline-grid"></div>
+              </article>
+            </div>
+          </section>
+
+          <!-- VIEW 2: My Skills (CRUD + Search & Filter + Cards Grid) -->
+          <section class="view-panel" data-view="/skills" hidden aria-labelledby="skills-heading">
+            <div class="page-header">
+              <div>
+                <h2 id="skills-heading" class="page-header__title">
+                  My Skills
+                </h2>
+                <p class="page-header__subtitle">
+                  Choose, organize, and track every skill you are actively learning.
+                </p>
+              </div>
+              <button type="button" id="skills-add-btn" class="btn btn--primary">
+                + Add Skill
+              </button>
+            </div>
+
+            <div class="stack-lg">
+              <!-- Search & Filter Bar -->
+              <article class="card">
+                <div class="filter-grid">
+                  <div class="form-group">
+                    <label for="skills-search-input" class="form-label">Search skills</label>
+                    <input
+                      id="skills-search-input"
+                      type="search"
+                      class="input"
+                      placeholder="Search by skill name, category, or objective..."
+                    />
+                  </div>
+
+                  <div class="form-group">
+                    <label for="skills-category-filter" class="form-label">Category</label>
+                    <select id="skills-category-filter" class="select">
+                      <option value="all">All Categories</option>
+                      <option value="Frontend">Frontend</option>
+                      <option value="Backend">Backend</option>
+                      <option value="Database">Database</option>
+                      <option value="Programming">Programming</option>
+                      <option value="Soft Skills">Soft Skills</option>
+                      <option value="Design">Design</option>
+                      <option value="DevOps">DevOps</option>
+                      <option value="Other">Other</option>
+                    </select>
+                  </div>
+
+                  <div class="form-group">
+                    <label for="skills-status-filter" class="form-label">Status</label>
+                    <select id="skills-status-filter" class="select">
+                      <option value="all">All Statuses</option>
+                      <option value="not_started">Not Started</option>
+                      <option value="in_progress">In Progress</option>
+                      <option value="completed">Completed</option>
+                      <option value="paused">Paused</option>
+                    </select>
+                  </div>
+
+                  <div class="form-group">
+                    <label for="skills-level-filter" class="form-label">Current Level</label>
+                    <select id="skills-level-filter" class="select">
+                      <option value="all">All Levels</option>
+                      <option value="Beginner">Beginner</option>
+                      <option value="Elementary">Elementary</option>
+                      <option value="Intermediate">Intermediate</option>
+                      <option value="Advanced">Advanced</option>
+                      <option value="Expert">Expert</option>
+                    </select>
+                  </div>
+                </div>
+              </article>
+
+              <div id="skills-alert" class="alert" role="alert" hidden></div>
+
+              <!-- Loading State -->
+              <div
+                id="skills-loading-state"
+                class="skills-grid"
+                aria-busy="true"
+                aria-label="Loading skills"
+                hidden
+              >
+                <article class="card stack-sm">
+                  <div class="skeleton skeleton--title"></div>
+                  <div class="skeleton skeleton--text"></div>
+                  <div class="skeleton skeleton--bar"></div>
+                </article>
+                <article class="card stack-sm">
+                  <div class="skeleton skeleton--title"></div>
+                  <div class="skeleton skeleton--text skeleton--short"></div>
+                  <div class="skeleton skeleton--bar"></div>
+                </article>
+                <article class="card stack-sm">
+                  <div class="skeleton skeleton--title"></div>
+                  <div class="skeleton skeleton--text"></div>
+                  <div class="skeleton skeleton--bar"></div>
+                </article>
+              </div>
+
+              <!-- Error State -->
+              <div id="skills-error-state" class="empty-state empty-state--error" hidden>
+                <div class="empty-state__icon empty-state__icon--error" aria-hidden="true">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10" />
+                    <line x1="12" y1="8" x2="12" y2="12" />
+                    <line x1="12" y1="16" x2="12.01" y2="16" />
+                  </svg>
+                </div>
+                <h3 class="empty-state__title">Could not load your skills</h3>
+                <p id="skills-error-text" class="empty-state__text">
+                  We couldn't retrieve your skills from the database right now.
+                </p>
+                <div class="btn-group">
+                  <button type="button" id="skills-retry-btn" class="btn btn--primary">
+                    Try Again
+                  </button>
+                </div>
+              </div>
+
+              <!-- Empty State -->
+              <div id="skills-empty-state" class="empty-state" hidden>
+                <div class="empty-state__icon" aria-hidden="true">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
+                  </svg>
+                </div>
+                <h3 id="skills-empty-title" class="empty-state__title">
+                  No skills tracked yet
+                </h3>
+                <p id="skills-empty-text" class="empty-state__text">
+                  Add your first skill—such as HTML &amp; CSS, JavaScript, Python, React.js, SQL, or Communication Skills—to start tracking your growth.
+                </p>
+                <div class="btn-group">
+                  <button type="button" id="skills-empty-add-btn" class="btn btn--primary">
+                    + Add First Skill
+                  </button>
+                  <button type="button" id="skills-clear-filters-btn" class="btn btn--outline" hidden>
+                    Clear Filters
+                  </button>
+                </div>
+              </div>
+
+              <!-- Skill Cards Grid -->
+              <div id="skills-grid" class="skills-grid" hidden></div>
+            </div>
+          </section>
+
+          <!-- VIEW 2b: Detailed Skill Learning Page -->
+          <section class="view-panel" data-view="/skill-detail" hidden aria-labelledby="detail-skill-name">
+            <div class="page-header">
+              <div class="stack-sm">
+                <div>
+                  <a href="#/skills" class="btn btn--outline btn--sm">
+                    &larr; Back to My Skills
+                  </a>
+                </div>
+                <div class="btn-group">
+                  <h2 id="detail-skill-name" class="page-header__title">Skill Detail</h2>
+                  <span id="detail-skill-category" class="badge badge--cream">Category</span>
+                  <span id="detail-skill-status" class="badge badge--sage">In Progress</span>
+                </div>
+              </div>
+
+              <div class="btn-group">
+                <button type="button" id="detail-edit-btn" class="btn btn--secondary">
+                  Edit Skill
+                </button>
+                <button type="button" id="detail-delete-btn" class="btn btn--danger-outline">
+                  Delete Skill
+                </button>
+              </div>
+            </div>
+
+            <div id="detail-alert" class="alert" role="alert" hidden></div>
+
+            <div class="skill-detail-grid">
+              <!-- Left Column: Objective & Progress Control -->
+              <div class="stack-lg">
+                <article class="card card--highlight">
+                  <div class="card__header">
+                    <div>
+                      <h3 class="card__title">Personal Learning Objective</h3>
+                      <p class="card__subtitle">Your target outcome for mastering this skill</p>
+                    </div>
+                  </div>
+                  <p id="detail-skill-objective" class="detail-objective">
+                    No learning objective provided yet.
+                  </p>
+                </article>
+
+                <article class="card">
+                  <div class="card__header">
+                    <div>
+                      <h3 class="card__title">Learning Progress</h3>
+                      <p class="card__subtitle">Update your completion percentage and status</p>
+                    </div>
+                    <span id="detail-progress-badge" class="badge badge--gold">0%</span>
+                  </div>
+
+                  <div class="stack-md">
+                    <div class="progress">
+                      <div class="progress__header">
+                        <span class="progress__label">Overall Mastery Progress</span>
+                        <span id="detail-progress-label" class="progress__value">0%</span>
+                      </div>
+                      <div class="progress__track" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100">
+                        <div id="detail-progress-fill" class="progress__fill"></div>
+                      </div>
+                    </div>
+
+                    <form id="detail-progress-form" class="grid-2">
+                      <div class="form-group">
+                        <label for="detail-progress-input" class="form-label">
+                          Progress Percentage (0–100)
+                        </label>
+                        <input
+                          id="detail-progress-input"
+                          type="number"
+                          min="0"
+                          max="100"
+                          class="input"
+                          required
+                        />
+                      </div>
+                      <div class="form-group">
+                        <label for="detail-status-select" class="form-label">
+                          Learning Status
+                        </label>
+                        <select id="detail-status-select" class="select">
+                          <option value="not_started">Not Started</option>
+                          <option value="in_progress">In Progress</option>
+                          <option value="completed">Completed</option>
+                          <option value="paused">Paused</option>
+                        </select>
+                      </div>
+                      <div class="btn-group">
+                        <button id="detail-save-progress-btn" type="submit" class="btn btn--primary">
+                          Update Progress
+                        </button>
+                      </div>
+                    </form>
+                  </div>
+                </article>
+              </div>
+
+              <!-- Right Column: Proficiency & Timeline -->
+              <div class="stack-lg">
+                <article class="card card--secondary">
+                  <div class="card__header">
+                    <div>
+                      <h3 class="card__title">Proficiency &amp; Timeline</h3>
+                      <p class="card__subtitle">Skill benchmarks and target dates</p>
+                    </div>
+                  </div>
+
+                  <div class="detail-stat-list">
+                    <div class="skill-meta-item">
+                      <span class="skill-meta-item__label">Current Level</span>
+                      <span id="detail-current-level" class="skill-meta-item__value">—</span>
+                    </div>
+                    <div class="skill-meta-item">
+                      <span class="skill-meta-item__label">Target Level</span>
+                      <span id="detail-target-level" class="skill-meta-item__value">—</span>
+                    </div>
+                    <div class="skill-meta-item">
+                      <span class="skill-meta-item__label">Start Date</span>
+                      <span id="detail-start-date" class="skill-meta-item__value">—</span>
+                    </div>
+                    <div class="skill-meta-item">
+                      <span class="skill-meta-item__label">Target Completion</span>
+                      <span id="detail-target-date" class="skill-meta-item__value">—</span>
+                    </div>
+                  </div>
+                </article>
+
+                <article class="card">
+                  <div class="card__header">
+                    <div>
+                      <h3 class="card__title">12-Week Learning Roadmap</h3>
+                      <p class="card__subtitle">Weekly objectives, topics, and tasks</p>
+                    </div>
+                  </div>
+                  <div class="stack-sm">
+                    <p class="table-cell-sub">
+                      Organize this skill into a structured Week 1–12 curriculum with topics, deadlines, and user-controlled task completion.
+                    </p>
+                    <div>
+                      <button type="button" id="detail-open-planner-btn" class="btn btn--primary btn--sm">
+                        Open 12-Week Planner
+                      </button>
+                    </div>
+                  </div>
+                </article>
+              </div>
+            </div>
+          </section>
+
+          <!-- VIEW 2c: 12-Week Learning Planner -->
+          <section class="view-panel" data-view="/planner" hidden aria-labelledby="planner-heading">
+            <div class="page-header">
+              <div>
+                <h2 id="planner-heading" class="page-header__title">
+                  12-Week Learning Planner
+                </h2>
+                <p class="page-header__subtitle">
+                  Build a structured Week 1–12 roadmap with objectives, topics, tasks, and deadlines.
+                </p>
+              </div>
+            </div>
+
+            <div class="stack-lg">
+              <!-- Skill Selector Toolbar -->
+              <article class="card">
+                <div class="planner-toolbar">
+                  <div class="form-group planner-toolbar__select">
+                    <label for="planner-skill-select" class="form-label">
+                      Selected skill
+                    </label>
+                    <select id="planner-skill-select" class="select"></select>
+                  </div>
+
+                  <div class="btn-group">
+                    <button type="button" id="planner-add-task-top-btn" class="btn btn--primary" hidden>
+                      + Add Learning Task
+                    </button>
+                    <a href="#/skills" class="btn btn--outline">Manage Skills</a>
+                  </div>
+                </div>
+              </article>
+
+              <div id="planner-alert" class="alert" role="alert" hidden></div>
+
+              <!-- Loading State -->
+              <div id="planner-loading-state" class="card stack-md" hidden aria-busy="true">
+                <div class="skeleton skeleton--title"></div>
+                <div class="skeleton skeleton--text"></div>
+                <div class="skeleton skeleton--bar"></div>
+              </div>
+
+              <!-- No Skills Yet -->
+              <div id="planner-no-skills" class="empty-state" hidden>
+                <div class="empty-state__icon" aria-hidden="true">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="4" width="18" height="18" rx="2" />
+                    <line x1="3" y1="10" x2="21" y2="10" />
+                  </svg>
+                </div>
+                <h3 class="empty-state__title">Add a skill first</h3>
+                <p class="empty-state__text">
+                  Create a skill in My Skills before setting up a 12-week learning roadmap.
+                </p>
+                <a href="#/skills" class="btn btn--primary">Go to My Skills</a>
+              </div>
+
+              <!-- Create 12-Week Plan Card (when skill has no plan yet) -->
+              <article id="planner-create-card" class="card card--highlight" hidden>
+                <div class="card__header">
+                  <div>
+                    <h3 class="card__title">Create 12-Week Learning Plan</h3>
+                    <p class="card__subtitle">
+                      Initialize Week 1 through Week 12 for the selected skill.
+                    </p>
+                  </div>
+                  <span class="badge badge--gold">New Roadmap</span>
+                </div>
+
+                <form id="planner-create-form" class="stack-md" novalidate>
+                  <div class="form-group">
+                    <label for="planner-title-input" class="form-label">Plan title</label>
+                    <input
+                      id="planner-title-input"
+                      type="text"
+                      class="input"
+                      placeholder="e.g., JavaScript 12-Week Mastery Plan"
+                      required
+                    />
+                  </div>
+
+                  <div class="grid-2">
+                    <div class="form-group">
+                      <label for="planner-start-date-input" class="form-label">
+                        Plan start date
+                      </label>
+                      <input
+                        id="planner-start-date-input"
+                        type="date"
+                        class="input"
+                        required
+                      />
+                    </div>
+                    <div class="form-group">
+                      <label for="planner-target-date-input" class="form-label">
+                        Target completion date
+                      </label>
+                      <input
+                        id="planner-target-date-input"
+                        type="date"
+                        class="input"
+                        required
+                      />
+                    </div>
+                  </div>
+
+                  <div class="form-group">
+                    <label for="planner-plan-objective-input" class="form-label">
+                      Overall learning objective
+                    </label>
+                    <textarea
+                      id="planner-plan-objective-input"
+                      class="textarea"
+                      placeholder="Define what you want to master or build by the end of Week 12..."
+                    ></textarea>
+                  </div>
+
+                  <div>
+                    <button id="planner-create-btn" type="submit" class="btn btn--primary">
+                      Create 12-Week Plan
+                    </button>
+                  </div>
+                </form>
+              </article>
+
+              <!-- Active 12-Week Planner Workspace -->
+              <div id="planner-workspace" class="stack-lg" hidden>
+                <!-- Plan Overview & 12-Week Timeline -->
+                <article class="card">
+                  <div class="card__header">
+                    <div>
+                      <h3 id="planner-plan-title" class="card__title">
+                        12-Week Learning Plan
+                      </h3>
+                      <p id="planner-plan-meta" class="card__subtitle">
+                        Week 1 to Week 12 roadmap
+                      </p>
+                    </div>
+                    <div class="btn-group">
+                      <span id="planner-overall-counts" class="badge badge--sage">
+                        0 / 0 Tasks Completed
+                      </span>
+                      <button type="button" id="planner-edit-plan-btn" class="btn btn--outline btn--sm">
+                        Edit Plan
+                      </button>
+                    </div>
+                  </div>
+
+                  <form id="planner-edit-plan-form" class="stack-md plan-edit-form" hidden novalidate>
+                    <div class="form-group">
+                      <label for="planner-edit-title-input" class="form-label">Plan title</label>
+                      <input id="planner-edit-title-input" type="text" class="input" required />
+                    </div>
+                    <div class="grid-2">
+                      <div class="form-group">
+                        <label for="planner-edit-start-input" class="form-label">Start date</label>
+                        <input id="planner-edit-start-input" type="date" class="input" required />
+                      </div>
+                      <div class="form-group">
+                        <label for="planner-edit-target-input" class="form-label">Target completion date</label>
+                        <input id="planner-edit-target-input" type="date" class="input" required />
+                      </div>
+                    </div>
+                    <div class="form-group">
+                      <label for="planner-edit-objective-input" class="form-label">Overall learning objective</label>
+                      <textarea id="planner-edit-objective-input" class="textarea" placeholder="Overall 12-week outcome..."></textarea>
+                    </div>
+                    <div class="btn-group">
+                      <button type="submit" id="planner-edit-plan-save-btn" class="btn btn--primary btn--sm">
+                        Save Plan Details
+                      </button>
+                      <button type="button" id="planner-edit-plan-cancel-btn" class="btn btn--outline btn--sm">
+                        Cancel
+                      </button>
+                    </div>
+                  </form>
+
+                  <div class="stack-md">
+                    <div class="plan-overview-grid">
+                      <div class="plan-overview-stat">
+                        <span class="skill-meta-item__label">Selected Skill</span>
+                        <span id="planner-overview-skill" class="skill-meta-item__value">—</span>
+                      </div>
+                      <div class="plan-overview-stat">
+                        <span class="skill-meta-item__label">Plan Duration</span>
+                        <span id="planner-overview-duration" class="skill-meta-item__value">12 Weeks (84 days)</span>
+                      </div>
+                      <div class="plan-overview-stat">
+                        <span class="skill-meta-item__label">Start &amp; Target Dates</span>
+                        <span id="planner-overview-dates" class="skill-meta-item__value">—</span>
+                      </div>
+                      <div class="plan-overview-stat">
+                        <span class="skill-meta-item__label">Current Active Week</span>
+                        <span id="planner-overview-active-week" class="skill-meta-item__value">Week 1 of 12</span>
+                      </div>
+                      <div class="plan-overview-stat">
+                        <span class="skill-meta-item__label">Total Tasks</span>
+                        <span id="planner-overview-total" class="skill-meta-item__value">0</span>
+                      </div>
+                      <div class="plan-overview-stat">
+                        <span class="skill-meta-item__label">Completed Tasks</span>
+                        <span id="planner-overview-completed" class="skill-meta-item__value">0</span>
+                      </div>
+                      <div class="plan-overview-stat">
+                        <span class="skill-meta-item__label">Pending Tasks</span>
+                        <span id="planner-overview-pending" class="skill-meta-item__value">0</span>
+                      </div>
+                      <div class="plan-overview-stat">
+                        <span class="skill-meta-item__label">Remaining Weeks</span>
+                        <span id="planner-overview-remaining-weeks" class="skill-meta-item__value">12 of 12</span>
+                      </div>
+                    </div>
+
+                    <p id="planner-plan-objective-display" class="table-cell-sub" hidden></p>
+
+                    <div class="progress">
+                      <div class="progress__header">
+                        <span class="progress__label">Overall 12-Week Completion</span>
+                        <span id="planner-overall-progress-label" class="progress__value">0%</span>
+                      </div>
+                      <div class="progress__track" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100">
+                        <div id="planner-overall-progress-fill" class="progress__fill progress__fill--gold"></div>
+                      </div>
+                    </div>
+
+                    <div>
+                      <div class="form-label timeline-label">
+                        12-Week Timeline (select a week)
+                      </div>
+                      <div id="planner-timeline-grid" class="timeline-grid"></div>
+                    </div>
+                  </div>
+                </article>
+
+                <!-- Two-Column Weekly Workbench + Upcoming Deadlines -->
+                <div class="planner-layout">
+                  <!-- Left Column: Selected Week -->
+                  <div class="stack-lg">
+                    <article class="card">
+                      <div class="week-nav-bar">
+                        <button type="button" id="planner-prev-week-btn" class="btn btn--outline btn--sm">
+                          &larr; Previous Week
+                        </button>
+                        <div class="week-nav-center">
+                          <div class="btn-group">
+                            <h3 id="planner-week-heading" class="card__title">
+                              Week 1 of 12
+                            </h3>
+                            <span id="planner-week-status-badge" class="badge badge--neutral">
+                              Not Started
+                            </span>
+                          </div>
+                          <p id="planner-week-deadline" class="card__subtitle">
+                            Weekly deadline: —
+                          </p>
+                        </div>
+                        <button type="button" id="planner-next-week-btn" class="btn btn--outline btn--sm">
+                          Next Week &rarr;
+                        </button>
+                      </div>
+
+                      <div class="progress week-progress-block">
+                        <div class="progress__header">
+                          <span id="planner-week-progress-meta" class="progress__label">
+                            Week 1 Task Completion
+                          </span>
+                          <span id="planner-week-progress-label" class="progress__value">
+                            0%
+                          </span>
+                        </div>
+                        <div class="progress__track" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100">
+                          <div id="planner-week-progress-fill" class="progress__fill"></div>
+                        </div>
+                      </div>
+                    </article>
+
+                    <!-- Weekly Title & Learning Objective -->
+                    <article class="card card--highlight">
+                      <div class="card__header">
+                        <div>
+                          <h3 class="card__title">Weekly Goal &amp; Learning Objective</h3>
+                          <p class="card__subtitle">
+                            Set a clear weekly title and what you aim to understand or build this week
+                          </p>
+                        </div>
+                      </div>
+
+                      <form id="planner-objective-form" class="stack-sm">
+                        <div class="form-group">
+                          <label for="planner-week-title-input" class="form-label">
+                            Weekly title
+                          </label>
+                          <input
+                            id="planner-week-title-input"
+                            type="text"
+                            class="input"
+                            placeholder="e.g., Week 1: Core Syntax & DOM Foundations"
+                          />
+                        </div>
+                        <div class="form-group">
+                          <label for="planner-objective-input" class="form-label">
+                            Weekly learning objective
+                          </label>
+                          <textarea
+                            id="planner-objective-input"
+                            class="textarea"
+                            placeholder="e.g., Master DOM selectors, event delegation, and ES module exports..."
+                          ></textarea>
+                        </div>
+                        <div class="form-row-between">
+                          <span id="planner-objective-status" class="form-hint"></span>
+                          <button id="planner-save-objective-btn" type="submit" class="btn btn--primary btn--sm">
+                            Save Weekly Goal
+                          </button>
+                        </div>
+                      </form>
+                    </article>
+
+                    <!-- Weekly Topics -->
+                    <article class="card">
+                      <div class="card__header">
+                        <div>
+                          <h3 class="card__title">Week Topics</h3>
+                          <p class="card__subtitle">
+                            Key concepts or modules covered in this week
+                          </p>
+                        </div>
+                      </div>
+
+                      <div class="stack-md">
+                        <form id="planner-topic-form" class="inline-add-form">
+                          <label for="planner-topic-input" class="form-label" hidden>
+                            Add topic
+                          </label>
+                          <input
+                            id="planner-topic-input"
+                            type="text"
+                            class="input"
+                            placeholder="Add a topic (e.g., Async/Await, Fetch API)..."
+                          />
+                          <button type="submit" class="btn btn--secondary btn--sm">
+                            Add Topic
+                          </button>
+                        </form>
+
+                        <div id="planner-topic-list" class="topic-list"></div>
+                        <p id="planner-topic-empty" class="table-cell-sub">
+                          No topics added for this week yet.
+                        </p>
+                      </div>
+                    </article>
+
+                    <!-- Weekly Tasks -->
+                    <article class="card">
+                      <div class="card__header">
+                        <div>
+                          <h3 class="card__title">Learning Tasks</h3>
+                          <p class="card__subtitle">
+                            Completion status is always controlled manually by you
+                          </p>
+                        </div>
+                        <button type="button" id="planner-add-task-btn" class="btn btn--primary btn--sm">
+                          + Add Task
+                        </button>
+                      </div>
+
+                      <div id="planner-week-tasks-empty" class="empty-state" hidden>
+                        <h4 class="empty-state__title">No tasks in this week</h4>
+                        <p class="empty-state__text">
+                          Add individual learning tasks with planned dates, deadlines, and priority levels.
+                        </p>
+                        <button type="button" id="planner-empty-add-task-btn" class="btn btn--primary btn--sm">
+                          + Add First Task
+                        </button>
+                      </div>
+
+                      <div id="planner-week-tasks-list" class="task-list"></div>
+                    </article>
+                  </div>
+
+                  <!-- Right Column: Upcoming Tasks & Plan Breakdown -->
+                  <div class="stack-lg">
+                    <article class="card">
+                      <div class="card__header">
+                        <div>
+                          <h3 class="card__title">Upcoming Tasks &amp; Deadlines</h3>
+                          <p class="card__subtitle">
+                            Pending tasks across Weeks 1–12 sorted by deadline
+                          </p>
+                        </div>
+                      </div>
+
+                      <p id="planner-upcoming-empty" class="table-cell-sub">
+                        No upcoming incomplete tasks in this plan.
+                      </p>
+                      <div id="planner-upcoming-list"></div>
+                    </article>
+
+                    <article class="card card--secondary">
+                      <div class="card__header">
+                        <div>
+                          <h3 class="card__title">Status Breakdown</h3>
+                          <p class="card__subtitle">User-controlled task progress</p>
+                        </div>
+                      </div>
+
+                      <div class="profile-meta-list">
+                        <div class="profile-meta-item">
+                          <span class="profile-meta-label">Not Started</span>
+                          <span id="planner-status-not-started" class="profile-meta-value">0</span>
+                        </div>
+                        <div class="profile-meta-item">
+                          <span class="profile-meta-label">In Progress</span>
+                          <span id="planner-status-in-progress" class="profile-meta-value">0</span>
+                        </div>
+                        <div class="profile-meta-item">
+                          <span class="profile-meta-label">Completed</span>
+                          <span id="planner-status-completed" class="profile-meta-value">0</span>
+                        </div>
+                      </div>
+                    </article>
+                  </div>
+                </div>
+
+                <!-- Expandable All 12 Weeks Roadmap -->
+                <article id="planner-all-weeks-card" class="card">
+                  <div class="card__header">
+                    <div>
+                      <h3 class="card__title">Complete 12-Week Roadmap</h3>
+                      <p class="card__subtitle">
+                        Expand any week to inspect its title, objective, topics, planned tasks, deadline, and completion status
+                      </p>
+                    </div>
+                  </div>
+                  <div id="planner-all-weeks-list" class="roadmap-weeks-list"></div>
+                </article>
+              </div>
+            </div>
+          </section>
+
+          <!-- VIEW 3: Daily Learning Progress Tracker -->
+          <section class="view-panel" data-view="/practice" hidden aria-labelledby="practice-heading">
+            <div class="page-header">
+              <div>
+                <h2 id="practice-heading" class="page-header__title">
+                  Daily Learning Progress
+                </h2>
+                <p class="page-header__subtitle">
+                  Log daily study sessions, difficulties, resources, evidence links, and update task completion.
+                </p>
+              </div>
+              <a href="#/planner" class="btn btn--outline">Open 12-Week Planner</a>
+            </div>
+
+            <!-- Summary KPI Row -->
+            <div class="kpi-grid">
+              <article class="kpi-card">
+                <span class="kpi-card__label">Total Sessions</span>
+                <span id="daily-kpi-count" class="kpi-card__value">0</span>
+                <span class="kpi-card__meta">Recorded learning logs</span>
+              </article>
+
+              <article class="kpi-card">
+                <span class="kpi-card__label">Total Time Logged</span>
+                <span id="daily-kpi-time" class="kpi-card__value">0m</span>
+                <span class="kpi-card__meta">Cumulative study duration</span>
+              </article>
+
+              <article class="kpi-card kpi-card--accent">
+                <span class="kpi-card__label">Active Learning Days</span>
+                <span id="daily-kpi-days" class="kpi-card__value">0</span>
+                <span class="kpi-card__meta">Unique dates logged</span>
+              </article>
+
+              <article class="kpi-card">
+                <span class="kpi-card__label">Selected Skill Progress</span>
+                <span id="daily-kpi-skill-progress" class="kpi-card__value">0%</span>
+                <span class="kpi-card__meta">Auto-calculated from tasks</span>
+              </article>
+            </div>
+
+            <div id="daily-no-skills" class="empty-state" hidden>
+              <h3 class="empty-state__title">Add a skill before logging progress</h3>
+              <p class="empty-state__text">
+                Create a skill in My Skills first so your daily learning sessions and task updates can be tracked against it.
+              </p>
+              <a href="#/skills" class="btn btn--primary">Go to My Skills</a>
+            </div>
+
+            <div id="daily-workspace" class="progress-layout" hidden>
+              <!-- Left Column: Add/Edit Daily Learning Record + Skill Tasks -->
+              <div class="stack-lg">
+                <article class="card card--highlight">
+                  <div class="card__header">
+                    <div>
+                      <h3 id="daily-form-title" class="card__title">Add Daily Learning Record</h3>
+                      <p id="daily-form-subtitle" class="card__subtitle">
+                        Updating a task status recalculates skill progress automatically
+                      </p>
+                    </div>
+                  </div>
+
+                  <div id="daily-log-alert" class="alert" role="alert" hidden></div>
+
+                  <form id="daily-log-form" class="stack-md" novalidate>
+                    <input id="log-id-input" type="hidden" />
+
+                    <div class="grid-2">
+                      <div class="form-group">
+                        <label for="log-date-input" class="form-label">Date</label>
+                        <input id="log-date-input" type="date" class="input" required />
+                        <span id="log-date-error" class="field-error" hidden></span>
+                      </div>
+
+                      <div class="form-group">
+                        <label for="log-hours-input" class="form-label">
+                          Duration (hours &amp; minutes)
+                        </label>
+                        <div class="duration-inputs">
+                          <div class="duration-inputs__field">
+                            <input
+                              id="log-hours-input"
+                              type="number"
+                              min="0"
+                              max="24"
+                              value="0"
+                              class="input"
+                              aria-label="Hours spent"
+                            />
+                            <span class="form-hint">hrs</span>
+                          </div>
+                          <div class="duration-inputs__field">
+                            <input
+                              id="log-minutes-input"
+                              type="number"
+                              min="0"
+                              max="59"
+                              value="30"
+                              class="input"
+                              aria-label="Minutes spent"
+                            />
+                            <span class="form-hint">mins</span>
+                          </div>
+                        </div>
+                        <span id="log-duration-error" class="field-error" hidden></span>
+                      </div>
+                    </div>
+
+                    <div class="grid-2">
+                      <div class="form-group">
+                        <label for="log-skill-select" class="form-label">
+                          Associated skill
+                        </label>
+                        <select id="log-skill-select" class="select" required></select>
+                        <span id="log-skill-error" class="field-error" hidden></span>
+                      </div>
+
+                      <div class="form-group">
+                        <label for="log-task-select" class="form-label">
+                          Learning task
+                        </label>
+                        <select id="log-task-select" class="select">
+                          <option value="">General study (no specific task)</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div class="grid-2">
+                      <div class="form-group">
+                        <label for="log-topic-input" class="form-label">
+                          Topic learned
+                        </label>
+                        <input
+                          id="log-topic-input"
+                          type="text"
+                          class="input"
+                          placeholder="e.g., PostgreSQL Row-Level Security"
+                          required
+                        />
+                        <span id="log-topic-error" class="field-error" hidden></span>
+                      </div>
+
+                      <div class="form-group">
+                        <label for="log-task-status-select" class="form-label">
+                          Task completion status
+                        </label>
+                        <select id="log-task-status-select" class="select" required>
+                          <option value="Not Started">Not Started</option>
+                          <option value="In Progress" selected>In Progress</option>
+                          <option value="Completed">Completed</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div class="form-group">
+                      <label for="log-summary-input" class="form-label">
+                        Learning summary
+                      </label>
+                      <textarea
+                        id="log-summary-input"
+                        class="textarea"
+                        placeholder="Summarize key concepts learned and practical exercises completed..."
+                        required
+                      ></textarea>
+                      <span id="log-summary-error" class="field-error" hidden></span>
+                    </div>
+
+                    <div class="form-group">
+                      <label for="log-difficulties-input" class="form-label">
+                        Difficulties faced (optional)
+                      </label>
+                      <textarea
+                        id="log-difficulties-input"
+                        class="textarea"
+                        placeholder="Note any blockers, bugs, or concepts to revisit..."
+                      ></textarea>
+                    </div>
+
+                    <div class="grid-2">
+                      <div class="form-group">
+                        <label for="log-resource-url-input" class="form-label">
+                          Resource URL (optional)
+                        </label>
+                        <input
+                          id="log-resource-url-input"
+                          type="url"
+                          class="input"
+                          placeholder="https://developer.mozilla.org/..."
+                        />
+                        <span id="log-resource-url-error" class="field-error" hidden></span>
+                      </div>
+
+                      <div class="form-group">
+                        <label for="log-evidence-url-input" class="form-label">
+                          Project / GitHub evidence URL (optional)
+                        </label>
+                        <input
+                          id="log-evidence-url-input"
+                          type="url"
+                          class="input"
+                          placeholder="https://github.com/..."
+                        />
+                        <span id="log-evidence-url-error" class="field-error" hidden></span>
+                      </div>
+                    </div>
+
+                    <div class="btn-group">
+                      <button id="log-submit-btn" type="submit" class="btn btn--primary">
+                        Save Daily Record
+                      </button>
+                      <button id="log-cancel-edit-btn" type="button" class="btn btn--outline" hidden>
+                        Cancel Edit
+                      </button>
+                      <button id="log-reset-btn" type="button" class="btn btn--outline">
+                        Clear
+                      </button>
+                    </div>
+                  </form>
+                </article>
+
+                <!-- Selected Skill Tasks & Quick Progress Updates -->
+                <article id="daily-tasks-card" class="card">
+                  <div class="card__header">
+                    <div>
+                      <h3 class="card__title">Skill Tasks &amp; Progress</h3>
+                      <p id="daily-tasks-skill-label" class="card__subtitle">
+                        Tasks for the selected skill
+                      </p>
+                    </div>
+                    <div>
+                      <label for="daily-tasks-filter" class="form-label" hidden>Filter tasks</label>
+                      <select id="daily-tasks-filter" class="select">
+                        <option value="pending">Pending Tasks</option>
+                        <option value="all">All Tasks</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div id="daily-tasks-alert" class="alert" role="alert" hidden></div>
+
+                  <div id="daily-tasks-empty" class="empty-state" hidden>
+                    <h4 id="daily-tasks-empty-title" class="empty-state__title">
+                      No tasks for this skill yet
+                    </h4>
+                    <p id="daily-tasks-empty-text" class="empty-state__text">
+                      Create weekly tasks in the 12-Week Planner to update their status and track skill progress here.
+                    </p>
+                    <a href="#/planner" class="btn btn--outline btn--sm">Open 12-Week Planner</a>
+                  </div>
+
+                  <div id="daily-tasks-list" class="daily-task-list"></div>
+                </article>
+              </div>
+
+              <!-- Right Column: Calendar Activity View + Chronological Log Feed -->
+              <div class="stack-lg">
+                <article class="card">
+                  <div class="calendar-header">
+                    <button type="button" id="calendar-prev-btn" class="btn btn--outline btn--sm" aria-label="Previous month">
+                      &larr;
+                    </button>
+                    <span id="calendar-month-label" class="calendar-month-label">
+                      Month Year
+                    </span>
+                    <div class="btn-group">
+                      <button type="button" id="calendar-clear-date-btn" class="btn btn--ghost btn--sm" hidden>
+                        All dates
+                      </button>
+                      <button type="button" id="calendar-next-btn" class="btn btn--outline btn--sm" aria-label="Next month">
+                        &rarr;
+                      </button>
+                    </div>
+                  </div>
+
+                  <div class="calendar-weekdays" aria-hidden="true">
+                    <span class="calendar-weekday">Sun</span>
+                    <span class="calendar-weekday">Mon</span>
+                    <span class="calendar-weekday">Tue</span>
+                    <span class="calendar-weekday">Wed</span>
+                    <span class="calendar-weekday">Thu</span>
+                    <span class="calendar-weekday">Fri</span>
+                    <span class="calendar-weekday">Sat</span>
+                  </div>
+                  <div id="calendar-grid" class="calendar-grid"></div>
+                </article>
+
+                <article class="card">
+                  <div class="card__header">
+                    <div>
+                      <h3 class="card__title">Chronological Activity Log</h3>
+                      <p id="daily-logs-filter-subtitle" class="card__subtitle">
+                        All recorded learning sessions, newest first
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      id="daily-logs-clear-filters-btn"
+                      class="btn btn--ghost btn--sm"
+                      hidden
+                    >
+                      Clear filters
+                    </button>
+                  </div>
+
+                  <div class="daily-log-filters">
+                    <div class="form-group">
+                      <label for="daily-logs-search-input" class="form-label">Search logs</label>
+                      <input
+                        id="daily-logs-search-input"
+                        type="search"
+                        class="input"
+                        placeholder="Search topic, summary, difficulties..."
+                      />
+                    </div>
+
+                    <div class="form-group">
+                      <label for="daily-logs-filter-skill" class="form-label">Skill</label>
+                      <select id="daily-logs-filter-skill" class="select">
+                        <option value="all">All Skills</option>
+                      </select>
+                    </div>
+
+                    <div class="form-group">
+                      <label for="daily-logs-filter-date" class="form-label">Date</label>
+                      <input
+                        id="daily-logs-filter-date"
+                        type="date"
+                        class="input"
+                        aria-label="Filter learning records by date"
+                      />
+                    </div>
+                  </div>
+
+                  <div id="daily-logs-loading" class="loading-state" hidden aria-busy="true">
+                    <div class="status-item stack-sm">
+                      <div class="skeleton skeleton--title"></div>
+                      <div class="skeleton skeleton--text"></div>
+                    </div>
+                  </div>
+
+                  <div id="daily-logs-empty" class="empty-state" hidden>
+                    <h4 id="daily-logs-empty-title" class="empty-state__title">No learning records yet</h4>
+                    <p id="daily-logs-empty-text" class="empty-state__text">
+                      Log what you learned today using the form to start building your chronological study history.
+                    </p>
+                  </div>
+
+                  <div id="daily-logs-list" class="log-list"></div>
+                </article>
+              </div>
+            </div>
+          </section>
+
+          <!-- VIEW 3b: Learning History & Analytics -->
+          <section class="view-panel" data-view="/analytics" hidden aria-labelledby="analytics-heading">
+            <div class="page-header">
+              <div>
+                <h2 id="analytics-heading" class="page-header__title">
+                  Learning History &amp; Analytics
+                </h2>
+                <p class="page-header__subtitle">
+                  Review your learning records, completed &amp; pending tasks, performance trends, and earned milestones.
+                </p>
+              </div>
+              <a href="#/practice" class="btn btn--primary">+ Log Today's Learning</a>
+            </div>
+
+            <div class="stack-lg">
+              <!-- Performance KPI Strip -->
+              <div class="kpi-grid kpi-grid--five">
+                <article class="kpi-card">
+                  <span class="kpi-card__label">Total Learning Hours</span>
+                  <span id="analytics-total-hours" class="kpi-card__value">0.0 hrs</span>
+                  <span id="analytics-total-sessions" class="kpi-card__meta">0 sessions logged</span>
+                </article>
+
+                <article class="kpi-card">
+                  <span class="kpi-card__label">This Week</span>
+                  <span id="analytics-weekly-hours" class="kpi-card__value">0.0 hrs</span>
+                  <span id="analytics-weekly-sessions" class="kpi-card__meta">Last 7 days</span>
+                </article>
+
+                <article class="kpi-card">
+                  <span class="kpi-card__label">This Month</span>
+                  <span id="analytics-monthly-hours" class="kpi-card__value">0.0 hrs</span>
+                  <span id="analytics-monthly-sessions" class="kpi-card__meta">Current calendar month</span>
+                </article>
+
+                <article class="kpi-card">
+                  <span class="kpi-card__label">Completed Plans</span>
+                  <span id="analytics-completed-plans" class="kpi-card__value">0</span>
+                  <span id="analytics-plans-meta" class="kpi-card__meta">of 0 12-week plans</span>
+                </article>
+
+                <article class="kpi-card kpi-card--accent">
+                  <span class="kpi-card__label">30-Day Consistency</span>
+                  <span id="analytics-active-days" class="kpi-card__value">0 / 30</span>
+                  <span id="analytics-streak-meta" class="kpi-card__meta">Current streak: 0 days</span>
+                </article>
+              </div>
+
+              <!-- Achievements Section -->
+              <article class="card">
+                <div class="card__header">
+                  <div>
+                    <h3 class="card__title">Achievements &amp; Milestones</h3>
+                    <p class="card__subtitle">
+                      Automatically unlocked from your verified database records
+                    </p>
+                  </div>
+                  <span id="analytics-achievements-count" class="badge badge--gold">
+                    0 / 5 Unlocked
+                  </span>
+                </div>
+                <div id="analytics-achievements-grid" class="achievement-grid"></div>
+              </article>
+
+              <!-- Visual Reports: Weekly & Monthly Learning Hours -->
+              <div class="grid-2">
+                <article class="card">
+                  <div class="card__header">
+                    <div>
+                      <h3 class="card__title">Weekly Learning Hours</h3>
+                      <p class="card__subtitle">Study hours across the past 8 weeks</p>
+                    </div>
+                  </div>
+                  <div id="analytics-weekly-chart" class="chart-container"></div>
+                </article>
+
+                <article class="card">
+                  <div class="card__header">
+                    <div>
+                      <h3 class="card__title">Monthly Learning Hours</h3>
+                      <p class="card__subtitle">Study hours across the past 6 months</p>
+                    </div>
+                  </div>
+                  <div id="analytics-monthly-chart" class="chart-container"></div>
+                </article>
+              </div>
+
+              <!-- Visual Reports: Skill-wise Progress & Task Completion Statistics -->
+              <div class="grid-2">
+                <article class="card">
+                  <div class="card__header">
+                    <div>
+                      <h3 class="card__title">Skill-wise Progress &amp; Time</h3>
+                      <p class="card__subtitle">
+                        Task mastery % and total study hours per skill
+                      </p>
+                    </div>
+                  </div>
+                  <p id="analytics-skill-empty" class="table-cell-sub" hidden>
+                    Add skills to view skill-wise analytics.
+                  </p>
+                  <div id="analytics-skill-progress" class="skill-chart-list"></div>
+                </article>
+
+                <article class="card">
+                  <div class="card__header">
+                    <div>
+                      <h3 class="card__title">Task Completion Statistics</h3>
+                      <p class="card__subtitle">
+                        Distribution across Not Started, In Progress, and Completed
+                      </p>
+                    </div>
+                  </div>
+                  <div class="donut-layout">
+                    <div id="analytics-task-donut"></div>
+                    <div id="analytics-task-legend" class="donut-legend"></div>
+                  </div>
+                </article>
+              </div>
+
+              <!-- Learning Consistency (Last 30 Days) -->
+              <article class="card">
+                <div class="card__header">
+                  <div>
+                    <h3 class="card__title">Learning Consistency (Last 30 Days)</h3>
+                    <p id="analytics-consistency-summary" class="card__subtitle">
+                      Daily study cadence calculated from logged sessions
+                    </p>
+                  </div>
+                  <span id="analytics-longest-streak" class="badge badge--sage">
+                    Best streak: 0 days
+                  </span>
+                </div>
+                <div id="analytics-consistency-grid" class="consistency-grid"></div>
+              </article>
+
+              <!-- Completed & Pending Tasks + Completed 12-Week Plans -->
+              <div class="grid-2">
+                <article class="card">
+                  <div class="card__header">
+                    <div>
+                      <h3 class="card__title">Task Breakdown</h3>
+                      <p class="card__subtitle">Inspect completed and pending tasks</p>
+                    </div>
+                    <div class="tab-group" role="tablist" aria-label="Task status filter">
+                      <button
+                        type="button"
+                        id="analytics-tab-completed"
+                        class="tab-btn is-active"
+                        role="tab"
+                        aria-selected="true"
+                      >
+                        Completed (0)
+                      </button>
+                      <button
+                        type="button"
+                        id="analytics-tab-pending"
+                        class="tab-btn"
+                        role="tab"
+                        aria-selected="false"
+                      >
+                        Pending (0)
+                      </button>
+                    </div>
+                  </div>
+
+                  <p id="analytics-tasks-empty" class="table-cell-sub" hidden>
+                    No tasks in this category yet.
+                  </p>
+                  <ul id="analytics-tasks-list" class="item-list"></ul>
+                </article>
+
+                <article class="card card--secondary">
+                  <div class="card__header">
+                    <div>
+                      <h3 class="card__title">Completed 12-Week Plans</h3>
+                      <p class="card__subtitle">
+                        Roadmaps where every scheduled task is completed
+                      </p>
+                    </div>
+                  </div>
+
+                  <p id="analytics-plans-empty" class="table-cell-sub" hidden>
+                    Complete all tasks inside a 12-week plan to see it listed here.
+                  </p>
+                  <ul id="analytics-completed-plans-list" class="item-list"></ul>
+                </article>
+              </div>
+
+              <!-- Previous Learning Activities (Filterable by Skill & Date) -->
+              <article class="card">
+                <div class="card__header">
+                  <div>
+                    <h3 class="card__title">Previous Learning Activities</h3>
+                    <p class="card__subtitle">
+                      Filter your complete learning history by skill or date range
+                    </p>
+                  </div>
+                  <span id="analytics-history-count" class="badge badge--cream">
+                    0 records
+                  </span>
+                </div>
+
+                <div class="filter-grid history-filter-bar">
+                  <div class="form-group">
+                    <label for="analytics-history-skill" class="form-label">
+                      Filter by skill
+                    </label>
+                    <select id="analytics-history-skill" class="select">
+                      <option value="all">All Skills</option>
+                    </select>
+                  </div>
+
+                  <div class="form-group">
+                    <label for="analytics-history-from" class="form-label">
+                      From date
+                    </label>
+                    <input id="analytics-history-from" type="date" class="input" />
+                  </div>
+
+                  <div class="form-group">
+                    <label for="analytics-history-to" class="form-label">
+                      To date
+                    </label>
+                    <input id="analytics-history-to" type="date" class="input" />
+                  </div>
+
+                  <div>
+                    <button
+                      type="button"
+                      id="analytics-history-clear"
+                      class="btn btn--outline btn--full"
+                    >
+                      Reset Filters
+                    </button>
+                  </div>
+                </div>
+
+                <div id="analytics-history-empty" class="empty-state" hidden>
+                  <h4 class="empty-state__title">No matching learning records</h4>
+                  <p class="empty-state__text">
+                    Adjust your skill or date filters, or log a new learning session in Daily Progress.
+                  </p>
+                </div>
+
+                <div id="analytics-history-list" class="log-list"></div>
+              </article>
+            </div>
+          </section>
+
+          <!-- VIEW 4: User Profile Section -->
+          <section class="view-panel" data-view="/profile" hidden aria-labelledby="profile-heading">
+            <div class="page-header">
+              <div>
+                <h2 id="profile-heading" class="page-header__title">
+                  Learner Profile
+                </h2>
+                <p class="page-header__subtitle">
+                  Manage your personal information and learning preferences stored in Supabase.
+                </p>
+              </div>
+              <button id="profile-logout-btn" type="button" class="btn btn--outline">
+                Sign out
+              </button>
+            </div>
+
+            <div class="profile-grid">
+              <!-- Profile Overview Card -->
+              <article class="card card--secondary">
+                <div class="profile-summary">
+                  <div id="profile-avatar" class="profile-avatar-lg" aria-hidden="true">
+                    IL
+                  </div>
+                  <div>
+                    <h3 id="profile-display-name" class="card__title">Learner</h3>
+                    <p id="profile-display-email" class="card__subtitle">
+                      user@example.com
+                    </p>
+                  </div>
+
+                  <div class="profile-meta-list">
+                    <div class="profile-meta-item">
+                      <span class="profile-meta-label">Account status</span>
+                      <span class="badge badge--sage">Authenticated</span>
+                    </div>
+                    <div class="profile-meta-item">
+                      <span class="profile-meta-label">Weekly target</span>
+                      <span id="profile-goal-summary" class="profile-meta-value">
+                        5.0 hrs / week
+                      </span>
+                    </div>
+                    <div class="profile-meta-item">
+                      <span class="profile-meta-label">Last updated</span>
+                      <span id="profile-updated-at" class="profile-meta-value">—</span>
+                    </div>
+                  </div>
+                </div>
+              </article>
+
+              <!-- Editable Profile Form -->
+              <article class="card card--highlight">
+                <div class="card__header">
+                  <div>
+                    <h3 class="card__title">Profile Information</h3>
+                    <p class="card__subtitle">
+                      Row Level Security ensures only you can view or update this record.
+                    </p>
+                  </div>
+                </div>
+
+                <div id="profile-alert" class="alert" role="alert" hidden></div>
+
+                <form id="profile-form" class="stack-md" novalidate>
+                  <div class="form-group">
+                    <label for="profile-full-name" class="form-label">Full name</label>
+                    <input
+                      id="profile-full-name"
+                      name="fullName"
+                      type="text"
+                      class="input"
+                      placeholder="Your full name"
+                      required
+                    />
+                    <span id="profile-full-name-error" class="field-error" hidden></span>
+                  </div>
+
+                  <div class="form-group">
+                    <label for="profile-email-readonly" class="form-label">
+                      Email address
+                    </label>
+                    <input
+                      id="profile-email-readonly"
+                      type="email"
+                      class="input"
+                      readonly
+                      disabled
+                    />
+                    <span class="form-hint">
+                      Email is managed via Supabase Authentication.
+                    </span>
+                  </div>
+
+                  <div class="form-group">
+                    <label for="profile-learning-focus" class="form-label">
+                      Primary learning focus
+                    </label>
+                    <input
+                      id="profile-learning-focus"
+                      name="learningFocus"
+                      type="text"
+                      class="input"
+                      placeholder="e.g., Full-stack PostgreSQL & Vanilla JS"
+                    />
+                    <span
+                      id="profile-learning-focus-error"
+                      class="field-error"
+                      hidden
+                    ></span>
+                  </div>
+
+                  <div class="form-group">
+                    <label for="profile-weekly-goal" class="form-label">
+                      Weekly study goal (hours)
+                    </label>
+                    <input
+                      id="profile-weekly-goal"
+                      name="weeklyGoalHours"
+                      type="number"
+                      step="0.5"
+                      min="0"
+                      max="168"
+                      class="input"
+                      placeholder="5.0"
+                      required
+                    />
+                    <span id="profile-weekly-goal-error" class="field-error" hidden></span>
+                  </div>
+
+                  <div class="btn-group">
+                    <button
+                      id="profile-submit-btn"
+                      type="submit"
+                      class="btn btn--primary"
+                    >
+                      Save changes
+                    </button>
+                  </div>
+                </form>
+              </article>
+            </div>
+          </section>
+
+        </main>
+
+        <footer class="app-footer">
+          <span>Skill Tracker &middot; Individual Skill Learning Tracker</span>
+          <span>DM Sans &middot; Sage &amp; Warm Cream UI System</span>
+        </footer>
+      </div>
+    </div>
+
+    <!-- ====================================================================
+         ADD / EDIT SKILL MODAL
+         ==================================================================== -->
+    <div id="skill-modal-backdrop" class="modal-backdrop" hidden>
+      <div
+        id="skill-modal"
+        class="modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="skill-modal-title"
+      >
+        <div class="modal__header">
+          <div>
+            <h2 id="skill-modal-title" class="modal__title">Add New Skill</h2>
+            <p id="skill-modal-subtitle" class="modal__subtitle">
+              Define your current proficiency, target level, and timeline.
+            </p>
+          </div>
+          <button
+            type="button"
+            id="skill-modal-close"
+            class="btn btn--ghost btn--icon"
+            aria-label="Close skill dialog"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 6 6 18" />
+              <path d="m6 6 12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <div id="skill-modal-alert" class="alert" role="alert" hidden></div>
+
+        <form id="skill-form" class="stack-md" novalidate>
+          <input id="skill-id-input" type="hidden" />
+
+          <!-- Starter Example Chips (visible when adding) -->
+          <div id="skill-examples-group" class="chip-group">
+            <span class="form-label">Quick starter suggestions</span>
+            <div class="chip-list">
+              <button type="button" class="chip" data-example-skill="HTML &amp; CSS" data-example-category="Frontend">HTML &amp; CSS</button>
+              <button type="button" class="chip" data-example-skill="JavaScript" data-example-category="Frontend">JavaScript</button>
+              <button type="button" class="chip" data-example-skill="Python" data-example-category="Programming">Python</button>
+              <button type="button" class="chip" data-example-skill="React.js" data-example-category="Frontend">React.js</button>
+              <button type="button" class="chip" data-example-skill="SQL" data-example-category="Database">SQL</button>
+              <button type="button" class="chip" data-example-skill="Communication Skills" data-example-category="Soft Skills">Communication Skills</button>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="form-group">
+              <label for="skill-name-input" class="form-label">Skill name</label>
+              <input
+                id="skill-name-input"
+                type="text"
+                class="input"
+                placeholder="e.g., JavaScript"
+                required
+              />
+              <span id="skill-name-error" class="field-error" hidden></span>
+            </div>
+
+            <div class="form-group">
+              <label for="skill-category-select" class="form-label">Category</label>
+              <select id="skill-category-select" class="select" required>
+                <option value="Frontend">Frontend</option>
+                <option value="Backend">Backend</option>
+                <option value="Database">Database</option>
+                <option value="Programming">Programming</option>
+                <option value="Soft Skills">Soft Skills</option>
+                <option value="Design">Design</option>
+                <option value="DevOps">DevOps</option>
+                <option value="Other">Other</option>
+              </select>
+              <span id="skill-category-error" class="field-error" hidden></span>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="form-group">
+              <label for="skill-current-level-select" class="form-label">
+                Current proficiency level
+              </label>
+              <select id="skill-current-level-select" class="select" required>
+                <option value="Beginner">Beginner</option>
+                <option value="Elementary">Elementary</option>
+                <option value="Intermediate">Intermediate</option>
+                <option value="Advanced">Advanced</option>
+                <option value="Expert">Expert</option>
+              </select>
+              <span id="skill-current-level-error" class="field-error" hidden></span>
+            </div>
+
+            <div class="form-group">
+              <label for="skill-target-level-select" class="form-label">
+                Target proficiency level
+              </label>
+              <select id="skill-target-level-select" class="select" required>
+                <option value="Beginner">Beginner</option>
+                <option value="Elementary">Elementary</option>
+                <option value="Intermediate" selected>Intermediate</option>
+                <option value="Advanced">Advanced</option>
+                <option value="Expert">Expert</option>
+              </select>
+              <span id="skill-target-level-error" class="field-error" hidden></span>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="form-group">
+              <label for="skill-start-date-input" class="form-label">Start date</label>
+              <input
+                id="skill-start-date-input"
+                type="date"
+                class="input"
+                required
+              />
+              <span id="skill-start-date-error" class="field-error" hidden></span>
+            </div>
+
+            <div class="form-group">
+              <label for="skill-target-date-input" class="form-label">
+                Target completion date
+              </label>
+              <input
+                id="skill-target-date-input"
+                type="date"
+                class="input"
+                required
+              />
+              <span id="skill-target-date-error" class="field-error" hidden></span>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="form-group">
+              <label for="skill-status-select" class="form-label">Learning status</label>
+              <select id="skill-status-select" class="select">
+                <option value="not_started">Not Started</option>
+                <option value="in_progress" selected>In Progress</option>
+                <option value="completed">Completed</option>
+                <option value="paused">Paused</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="skill-progress-input" class="form-label">
+                Progress percentage (0–100)
+              </label>
+              <input
+                id="skill-progress-input"
+                type="number"
+                min="0"
+                max="100"
+                value="0"
+                class="input"
+                required
+              />
+              <span id="skill-progress-error" class="field-error" hidden></span>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="skill-objective-input" class="form-label">
+              Personal learning objective
+            </label>
+            <textarea
+              id="skill-objective-input"
+              class="textarea"
+              placeholder="What do you want to build, understand, or achieve with this skill?"
+              required
+            ></textarea>
+            <span id="skill-objective-error" class="field-error" hidden></span>
+          </div>
+
+          <div class="modal__footer">
+            <button type="button" id="skill-modal-cancel" class="btn btn--outline">
+              Cancel
+            </button>
+            <button type="submit" id="skill-modal-submit" class="btn btn--primary">
+              Save Skill
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- ====================================================================
+         DELETE SKILL CONFIRMATION MODAL
+         ==================================================================== -->
+    <div id="delete-skill-modal-backdrop" class="modal-backdrop" hidden>
+      <div
+        class="modal modal--sm"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="delete-modal-title"
+      >
+        <div class="modal__header">
+          <div>
+            <h2 id="delete-modal-title" class="modal__title">Delete Skill</h2>
+            <p class="modal__subtitle">This action cannot be undone.</p>
+          </div>
+        </div>
+
+        <p class="auth-card__subtitle">
+          Are you sure you want to permanently remove
+          <strong id="delete-skill-name">this skill</strong> from your learning tracker?
+        </p>
+
+        <div id="delete-modal-alert" class="alert" role="alert" hidden></div>
+
+        <div class="modal__footer">
+          <button type="button" id="delete-modal-cancel" class="btn btn--outline">
+            Cancel
+          </button>
+          <button type="button" id="delete-modal-confirm" class="btn btn--danger">
+            Delete Skill
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ====================================================================
+         ADD / EDIT LEARNING TASK MODAL
+         ==================================================================== -->
+    <div id="task-modal-backdrop" class="modal-backdrop" hidden>
+      <div
+        id="task-modal"
+        class="modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="task-modal-title"
+      >
+        <div class="modal__header">
+          <div>
+            <h2 id="task-modal-title" class="modal__title">Add Learning Task</h2>
+            <p id="task-modal-subtitle" class="modal__subtitle">
+              Assign a task to a week with a planned date, deadline, and priority.
+            </p>
+          </div>
+          <button
+            type="button"
+            id="task-modal-close"
+            class="btn btn--ghost btn--icon"
+            aria-label="Close task dialog"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 6 6 18" />
+              <path d="m6 6 12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <div id="task-modal-alert" class="alert" role="alert" hidden></div>
+
+        <form id="task-form" class="stack-md" novalidate>
+          <input id="task-id-input" type="hidden" />
+
+          <div class="form-group">
+            <label for="task-title-input" class="form-label">Task title</label>
+            <input
+              id="task-title-input"
+              type="text"
+              class="input"
+              placeholder="e.g., Build a responsive grid component"
+              required
+            />
+            <span id="task-title-error" class="field-error" hidden></span>
+          </div>
+
+          <div class="form-group">
+            <label for="task-description-input" class="form-label">Description</label>
+            <textarea
+              id="task-description-input"
+              class="textarea"
+              placeholder="Outline exercises, resources, or completion criteria..."
+            ></textarea>
+            <span id="task-description-error" class="field-error" hidden></span>
+          </div>
+
+          <div class="grid-2">
+            <div class="form-group">
+              <label for="task-skill-select" class="form-label">Associated skill</label>
+              <select id="task-skill-select" class="select" required></select>
+              <span id="task-skill-error" class="field-error" hidden></span>
+            </div>
+
+            <div class="form-group">
+              <label for="task-week-select" class="form-label">Week number</label>
+              <select id="task-week-select" class="select" required>
+                <option value="1">Week 1</option>
+                <option value="2">Week 2</option>
+                <option value="3">Week 3</option>
+                <option value="4">Week 4</option>
+                <option value="5">Week 5</option>
+                <option value="6">Week 6</option>
+                <option value="7">Week 7</option>
+                <option value="8">Week 8</option>
+                <option value="9">Week 9</option>
+                <option value="10">Week 10</option>
+                <option value="11">Week 11</option>
+                <option value="12">Week 12</option>
+              </select>
+              <span id="task-week-error" class="field-error" hidden></span>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="form-group">
+              <label for="task-planned-date-input" class="form-label">Planned date</label>
+              <input
+                id="task-planned-date-input"
+                type="date"
+                class="input"
+                required
+              />
+              <span id="task-planned-date-error" class="field-error" hidden></span>
+            </div>
+
+            <div class="form-group">
+              <label for="task-deadline-input" class="form-label">Deadline</label>
+              <input
+                id="task-deadline-input"
+                type="date"
+                class="input"
+                required
+              />
+              <span id="task-deadline-error" class="field-error" hidden></span>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="form-group">
+              <label for="task-priority-select" class="form-label">Priority</label>
+              <select id="task-priority-select" class="select" required>
+                <option value="Low">Low</option>
+                <option value="Medium" selected>Medium</option>
+                <option value="High">High</option>
+              </select>
+              <span id="task-priority-error" class="field-error" hidden></span>
+            </div>
+
+            <div class="form-group">
+              <label for="task-status-select" class="form-label">Completion status</label>
+              <select id="task-status-select" class="select" required>
+                <option value="Not Started" selected>Not Started</option>
+                <option value="In Progress">In Progress</option>
+                <option value="Completed">Completed</option>
+              </select>
+              <span id="task-status-error" class="field-error" hidden></span>
+            </div>
+          </div>
+
+          <div class="modal__footer">
+            <button type="button" id="task-modal-cancel" class="btn btn--outline">
+              Cancel
+            </button>
+            <button type="submit" id="task-modal-submit" class="btn btn--primary">
+              Save Task
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- ====================================================================
+         DELETE TASK CONFIRMATION MODAL
+         ==================================================================== -->
+    <div id="delete-task-modal-backdrop" class="modal-backdrop" hidden>
+      <div
+        class="modal modal--sm"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="delete-task-modal-title"
+      >
+        <div class="modal__header">
+          <div>
+            <h2 id="delete-task-modal-title" class="modal__title">Delete Task</h2>
+            <p class="modal__subtitle">This action cannot be undone.</p>
+          </div>
+        </div>
+
+        <p class="auth-card__subtitle">
+          Are you sure you want to remove
+          <strong id="delete-task-name">this task</strong> from your 12-week plan?
+        </p>
+
+        <div id="delete-task-modal-alert" class="alert" role="alert" hidden></div>
+
+        <div class="modal__footer">
+          <button type="button" id="delete-task-modal-cancel" class="btn btn--outline">
+            Cancel
+          </button>
+          <button type="button" id="delete-task-modal-confirm" class="btn btn--danger">
+            Delete Task
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ====================================================================
+         DELETE DAILY LOG CONFIRMATION MODAL
+         ==================================================================== -->
+    <div id="delete-log-modal-backdrop" class="modal-backdrop" hidden>
+      <div
+        class="modal modal--sm"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="delete-log-modal-title"
+      >
+        <div class="modal__header">
+          <div>
+            <h2 id="delete-log-modal-title" class="modal__title">Delete Learning Record</h2>
+            <p class="modal__subtitle">This action cannot be undone.</p>
+          </div>
+        </div>
+
+        <p class="auth-card__subtitle">
+          Are you sure you want to permanently remove
+          <strong id="delete-log-topic">this learning record</strong>?
+        </p>
+
+        <div id="delete-log-modal-alert" class="alert" role="alert" hidden></div>
+
+        <div class="modal__footer">
+          <button type="button" id="delete-log-modal-cancel" class="btn btn--outline">
+            Cancel
+          </button>
+          <button type="button" id="delete-log-modal-confirm" class="btn btn--danger">
+            Delete Record
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ====================================================================
+         DAILY LOG DETAIL MODAL
+         ==================================================================== -->
+    <div id="log-detail-modal-backdrop" class="modal-backdrop" hidden>
+      <div
+        class="modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="log-detail-title"
+      >
+        <div class="modal__header">
+          <div>
+            <h2 id="log-detail-title" class="modal__title">Learning Session Details</h2>
+            <p id="log-detail-meta" class="modal__subtitle">Session overview</p>
+          </div>
+          <button
+            type="button"
+            id="log-detail-close"
+            class="btn btn--ghost btn--icon"
+            aria-label="Close session details"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 6 6 18" />
+              <path d="m6 6 12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <div id="log-detail-body" class="stack-md"></div>
+
+        <div class="modal__footer">
+          <button type="button" id="log-detail-edit-btn" class="btn btn--secondary">
+            Edit Record
+          </button>
+          <button type="button" id="log-detail-done-btn" class="btn btn--primary">
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="./js/main.js"></script>
+  </body>
+</html>

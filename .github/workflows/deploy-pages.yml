@@ -1,0 +1,86 @@
+name: Test and Deploy to GitHub Pages
+
+on:
+  push:
+    branches: ['main']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Prepare example Supabase config for tests
+        run: cp js/config/supabaseConfig.example.js js/config/supabaseConfig.js
+
+      - name: Run automated test suite
+        run: node --test tests/*.test.js
+
+  deploy:
+    needs: test
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Assemble static site artifact
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
+        run: |
+          mkdir -p _site
+          cp index.html .nojekyll _site/
+          cp -r assets css js _site/
+          if [ -n "$SUPABASE_URL" ] && [ -n "$SUPABASE_ANON_KEY" ]; then
+            cat <<EOF > _site/js/config/supabaseConfig.js
+          export const SUPABASE_CONFIG = {
+            url: '${SUPABASE_URL}',
+            anonKey: '${SUPABASE_ANON_KEY}',
+            options: {
+              auth: {
+                persistSession: true,
+                autoRefreshToken: true,
+                detectSessionInUrl: true,
+              },
+              realtime: {
+                params: {
+                  eventsPerSecond: 10,
+                },
+              },
+            },
+          };
+          EOF
+          else
+            cp js/config/supabaseConfig.example.js _site/js/config/supabaseConfig.js
+          fi
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload static artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: '_site'
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

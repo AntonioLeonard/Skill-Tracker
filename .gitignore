@@ -1,0 +1,19 @@
+# Environment & Local Config
+js/config/supabaseConfig.js
+.env
+.env.local
+
+# OS & Editor Files
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea/
+
+# Logs & Dependencies (if optional local tooling is used)
+*.log
+npm-debug.log*
+node_modules/
+dist/
