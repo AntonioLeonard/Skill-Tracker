@@ -25,11 +25,14 @@ export function createStore(initialState = {}) {
 }
 
 export const appStore = createStore({
-  currentRoute: '/',
+  currentRoute: '/login',
   supabaseStatus: 'unconfigured',
   supabaseMessage: 'Checking configuration...',
   session: null,
   profile: null,
+  userRole: 'learner',
+  adminSession: null,
+  professorSession: null,
   isRecoveryMode: false,
   skills: [],
   skillsLoading: false,
@@ -44,4 +47,7 @@ export const appStore = createStore({
   dailyLogs: [],
   dailyLogsLoading: false,
   realtimeStatus: 'disconnected',
+  adminSnapshot: null,
+  professorSnapshot: null,
+  monitoringRealtimeStatus: 'disconnected',
 });

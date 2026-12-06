@@ -1,0 +1,19 @@
+# Supabase CLI Configuration for Skill Tracker Edge Functions
+# Each Edge Function performs its own cryptographic/DB authentication and returns
+# explicit CORS headers on all responses, so gateway-level JWT enforcement is disabled
+# to support sb_publishable_ keys and short-lived server session tokens.
+
+[functions.super-admin-login]
+verify_jwt = false
+
+[functions.professor-auth]
+verify_jwt = false
+
+[functions.professor-monitor]
+verify_jwt = false
+
+[functions.admin-actions]
+verify_jwt = false
+
+[functions.audit-log]
+verify_jwt = false

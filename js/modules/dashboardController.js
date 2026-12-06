@@ -4,7 +4,7 @@ import { computeDashboardMetrics } from './dashboardMetrics.js';
 import { formatDuration } from '../services/dailyLogService.js';
 
 const REALTIME_BADGE_BY_STATUS = {
-  connected: { text: 'Realtime: Live', variant: 'sage' },
+  connected: { text: 'Realtime: Live', variant: 'primary' },
   connecting: { text: 'Realtime: Connecting...', variant: 'gold' },
   error: { text: 'Realtime: Reconnecting', variant: 'neutral' },
   disconnected: { text: 'Realtime: Offline', variant: 'neutral' },
@@ -12,7 +12,7 @@ const REALTIME_BADGE_BY_STATUS = {
 
 const PRIORITY_BADGE_VARIANT = {
   High: 'gold',
-  Medium: 'sage',
+  Medium: 'primary',
   Low: 'cream',
 };
 
@@ -110,8 +110,8 @@ export function initDashboardController({ onOpenPlannerWeek } = {}) {
         y,
         width: barW,
         height: barH,
-        rx: 4,
-        fill: idx === weeklyActivity.length - 1 ? '#C8A96B' : '#8FA28A',
+        rx: 6,
+        fill: idx === weeklyActivity.length - 1 ? '#907346' : '#6D4835',
       });
       const titleEl = createSvgElement('title');
       titleEl.textContent = `${day.date}: ${formatDuration(day.minutes)}`;
@@ -321,6 +321,104 @@ export function initDashboardController({ onOpenPlannerWeek } = {}) {
     }
   }
 
+  function renderCurrentPlansList(allPlans, allTasks) {
+    const listEl = qs('#dashboard-active-plans-list');
+    if (!listEl) return;
+    listEl.innerHTML = '';
+
+    if (allPlans.length === 0) {
+      const li = document.createElement('li');
+      li.className = 'item-list__row';
+      const msg = document.createElement('div');
+      msg.className = 'table-cell-sub';
+      msg.textContent = 'No learning plans created yet.';
+      li.appendChild(msg);
+      listEl.appendChild(li);
+      return;
+    }
+
+    for (const plan of allPlans.slice(0, 4)) {
+      const planTasks = allTasks.filter((t) => t.plan_id === plan.id);
+      const completed = planTasks.filter((t) => t.status === 'Completed').length;
+      const pct =
+        planTasks.length > 0 ? Math.round((completed / planTasks.length) * 100) : 0;
+
+      const li = document.createElement('li');
+      li.className = 'item-list__row';
+
+      const info = document.createElement('div');
+      const titleBtn = document.createElement('button');
+      titleBtn.type = 'button';
+      titleBtn.className = 'skill-card__title-btn';
+      titleBtn.style.fontSize = '0.875rem';
+      titleBtn.textContent = plan.title;
+      titleBtn.addEventListener('click', () => {
+        onOpenPlannerWeek?.(plan.skill_id, 1);
+      });
+
+      const meta = document.createElement('div');
+      meta.className = 'item-list__meta';
+      meta.textContent = `${getSkillName(plan.skill_id)} · ${completed}/${planTasks.length} tasks`;
+      info.append(titleBtn, meta);
+
+      const aside = document.createElement('span');
+      aside.className = 'badge badge--primary';
+      aside.textContent = `${pct}%`;
+
+      li.append(info, aside);
+      listEl.appendChild(li);
+    }
+  }
+
+  function renderRecentSkillUpdates(skills) {
+    const listEl = qs('#dashboard-recent-skills-list');
+    if (!listEl) return;
+    listEl.innerHTML = '';
+
+    if (skills.length === 0) {
+      const li = document.createElement('li');
+      li.className = 'item-list__row';
+      const msg = document.createElement('div');
+      msg.className = 'table-cell-sub';
+      msg.textContent = 'No skills tracked yet.';
+      li.appendChild(msg);
+      listEl.appendChild(li);
+      return;
+    }
+
+    const sorted = skills
+      .slice()
+      .sort((a, b) =>
+        String(b.updated_at || b.created_at || '').localeCompare(
+          String(a.updated_at || a.created_at || '')
+        )
+      )
+      .slice(0, 4);
+
+    for (const skill of sorted) {
+      const li = document.createElement('li');
+      li.className = 'item-list__row';
+
+      const info = document.createElement('div');
+      const title = document.createElement('div');
+      title.className = 'item-list__title';
+      title.textContent = skill.name;
+
+      const meta = document.createElement('div');
+      meta.className = 'item-list__meta';
+      meta.textContent = `${skill.current_level} → ${skill.target_level} · ${skill.category}`;
+      info.append(title, meta);
+
+      const aside = document.createElement('span');
+      aside.className =
+        skill.status === 'completed' ? 'badge badge--gold' : 'badge badge--cream';
+      aside.textContent = `${skill.progress_percentage ?? 0}%`;
+
+      li.append(info, aside);
+      listEl.appendChild(li);
+    }
+  }
+
   function renderDashboard() {
     const {
       skills,
@@ -384,6 +482,8 @@ export function initDashboardController({ onOpenPlannerWeek } = {}) {
     // 7–10
     renderSkillProgressChart(metrics.skillProgressList);
     renderRecentActivities(metrics.recentActivities);
+    renderCurrentPlansList(allPlans, allTasks);
+    renderRecentSkillUpdates(skills);
     renderUpcomingDeadlines(metrics.upcomingDeadlines);
     renderTimeline(metrics.timelineWeeks);
   }

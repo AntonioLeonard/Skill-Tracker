@@ -5,15 +5,20 @@ import {
   qsa,
   setButtonLoading,
   setFieldError,
+  setText,
   showAlert,
 } from './dom.js';
 import {
   loginWithEmail,
-  logout,
   registerWithEmail,
   sendPasswordReset,
   updatePassword,
 } from '../services/authService.js';
+import {
+  loginProfessorWithCode,
+  loginSuperAdmin,
+  recordAuthAuditEvent,
+} from '../services/roleAuthService.js';
 import {
   validateForgotPasswordForm,
   validateLoginForm,
@@ -58,19 +63,131 @@ function initPasswordToggles() {
 }
 
 /**
- * Wires Login, Registration, Forgot Password, Password Reset, and Logout flows.
+ * Wires Learner Login, Hidden 3-Click Super Admin Login, Professor Login,
+ * Registration, Forgot Password, Password Reset, and Logout flows.
  */
-export function initAuthController({ onAuthSuccess, onRecoveryComplete, onLogout } = {}) {
+export function initAuthController({
+  onAuthSuccess,
+  onAdminAuthSuccess,
+  onProfessorAuthSuccess,
+  onRecoveryComplete,
+  onLogout,
+} = {}) {
   initPasswordToggles();
 
-  // 1. Login Form
+  // 1. Learner Login + Hidden Super Admin 3-Click Activation
+  const loginHeading = qs('#login-heading');
+  const loginSubtitle = qs('#login-subtitle');
   const loginForm = qs('#login-form');
+  const loginFooter = qs('#login-footer');
   const loginAlert = qs('#login-alert');
   const loginEmail = qs('#login-email');
   const loginPassword = qs('#login-password');
   const loginEmailErr = qs('#login-email-error');
   const loginPasswordErr = qs('#login-password-error');
   const loginSubmitBtn = qs('#login-submit-btn');
+
+  const adminPanel = qs('#super-admin-login-panel');
+  const adminForm = qs('#super-admin-login-form');
+  const adminAlert = qs('#admin-login-alert');
+  const adminPasswordInput = qs('#admin-password-input');
+  const adminPasswordErr = qs('#admin-password-error');
+  const adminUnlockBtn = qs('#admin-unlock-btn');
+  const adminBackBtn = qs('#admin-back-btn');
+
+  let signInClickTimestamps = [];
+
+  function setSuperAdminMode(enabled) {
+    hideAlert(loginAlert);
+    hideAlert(adminAlert);
+    clearFormErrors([
+      { input: loginEmail, error: loginEmailErr },
+      { input: loginPassword, error: loginPasswordErr },
+      { input: adminPasswordInput, error: adminPasswordErr },
+    ]);
+
+    if (loginForm) loginForm.hidden = enabled;
+    if (loginFooter) loginFooter.hidden = enabled;
+    if (adminPanel) adminPanel.hidden = !enabled;
+
+    if (enabled) {
+      setText(loginHeading, 'Super Admin Access');
+      setText(
+        loginSubtitle,
+        'Enter the Super Admin password to unlock the dashboard.'
+      );
+      adminPasswordInput?.focus();
+    } else {
+      setText(loginHeading, 'Sign In');
+      setText(
+        loginSubtitle,
+        'Access your skill tracker and learning progress.'
+      );
+      adminForm?.reset();
+      signInClickTimestamps = [];
+    }
+  }
+
+  // Activate Super Admin mode when "Sign In" is clicked 3 times within 1.5s
+  loginHeading?.addEventListener('click', () => {
+    if (adminPanel && !adminPanel.hidden) return;
+    const now = Date.now();
+    signInClickTimestamps = signInClickTimestamps.filter((ts) => now - ts < 1500);
+    signInClickTimestamps.push(now);
+    if (signInClickTimestamps.length >= 3) {
+      signInClickTimestamps = [];
+      setSuperAdminMode(true);
+    }
+  });
+
+  adminBackBtn?.addEventListener('click', () => {
+    setSuperAdminMode(false);
+  });
+
+  adminForm?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    hideAlert(adminAlert);
+    clearFormErrors([{ input: adminPasswordInput, error: adminPasswordErr }]);
+
+    const password = adminPasswordInput?.value || '';
+    if (!password) {
+      setFieldError(
+        adminPasswordInput,
+        adminPasswordErr,
+        'Please enter the Super Admin password.'
+      );
+      return;
+    }
+
+    setButtonLoading(
+      adminUnlockBtn,
+      true,
+      'Unlocking...',
+      'Unlock Dashboard'
+    );
+    const { adminSession, error } = await loginSuperAdmin(password);
+    setButtonLoading(
+      adminUnlockBtn,
+      false,
+      'Unlocking...',
+      'Unlock Dashboard'
+    );
+
+    if (error || !adminSession) {
+      showAlert(
+        adminAlert,
+        error?.message || 'Incorrect Super Admin password.',
+        'error'
+      );
+      return;
+    }
+
+    adminForm.reset();
+    setSuperAdminMode(false);
+    if (typeof onAdminAuthSuccess === 'function') {
+      await onAdminAuthSuccess({ adminSession });
+    }
+  });
 
   loginForm?.addEventListener('submit', async (event) => {
     event.preventDefault();
@@ -92,18 +209,93 @@ export function initAuthController({ onAuthSuccess, onRecoveryComplete, onLogout
       return;
     }
 
-    setButtonLoading(loginSubmitBtn, true, 'Signing in...', 'Sign in');
+    setButtonLoading(loginSubmitBtn, true, 'Signing in...', 'Sign In');
     const { session, error } = await loginWithEmail(payload);
-    setButtonLoading(loginSubmitBtn, false, 'Signing in...', 'Sign in');
+    setButtonLoading(loginSubmitBtn, false, 'Signing in...', 'Sign In');
 
     if (error) {
       showAlert(loginAlert, error.message, 'error');
+      recordAuthAuditEvent({
+        eventType: 'auth.login.failed',
+        email: payload.email,
+      });
       return;
     }
 
     loginForm.reset();
     if (typeof onAuthSuccess === 'function') {
       await onAuthSuccess(session);
+    }
+  });
+
+  // 1b. Professor Login Form
+  const profForm = qs('#prof-login-form');
+  const profAlert = qs('#prof-login-alert');
+  const profNameInput = qs('#prof-name-input');
+  const profCodeInput = qs('#prof-code-input');
+  const profNameErr = qs('#prof-name-error');
+  const profCodeErr = qs('#prof-code-error');
+  const profLoginBtn = qs('#prof-login-btn');
+
+  profForm?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    hideAlert(profAlert);
+    clearFormErrors([
+      { input: profNameInput, error: profNameErr },
+      { input: profCodeInput, error: profCodeErr },
+    ]);
+
+    const emailOrAddress = (profNameInput?.value || '').trim();
+    const accessCode = profCodeInput?.value || '';
+
+    let hasError = false;
+    if (emailOrAddress.length < 2) {
+      setFieldError(
+        profNameInput,
+        profNameErr,
+        'Please enter an email or identifier (at least 2 characters).'
+      );
+      hasError = true;
+    }
+    if (!accessCode) {
+      setFieldError(
+        profCodeInput,
+        profCodeErr,
+        'Please enter the professor access code.'
+      );
+      hasError = true;
+    }
+    if (hasError) return;
+
+    setButtonLoading(
+      profLoginBtn,
+      true,
+      'Verifying access...',
+      'Sign in as Professor'
+    );
+    const { professorSession, error } = await loginProfessorWithCode({
+      emailOrAddress,
+      accessCode,
+    });
+    setButtonLoading(
+      profLoginBtn,
+      false,
+      'Verifying access...',
+      'Sign in as Professor'
+    );
+
+    if (error || !professorSession) {
+      showAlert(
+        profAlert,
+        error?.message || 'Invalid professor access code.',
+        'error'
+      );
+      return;
+    }
+
+    profForm.reset();
+    if (typeof onProfessorAuthSuccess === 'function') {
+      await onProfessorAuthSuccess(professorSession);
     }
   });
 
@@ -301,18 +493,19 @@ export function initAuthController({ onAuthSuccess, onRecoveryComplete, onLogout
     }
   });
 
-  // 5. Logout Buttons
+  // 5. Learner Logout Buttons (handled via centralized onLogout)
   const logoutButtons = [
     qs('#sidebar-logout-btn'),
     qs('#profile-logout-btn'),
   ].filter(Boolean);
 
   for (const btn of logoutButtons) {
-    btn.addEventListener('click', async () => {
-      await logout();
-      if (typeof onLogout === 'function') {
-        onLogout();
-      }
+    btn.addEventListener('click', () => {
+      onLogout?.();
     });
   }
+
+  return {
+    resetToNormalLogin: () => setSuperAdminMode(false),
+  };
 }

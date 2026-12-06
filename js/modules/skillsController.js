@@ -21,7 +21,7 @@ import { validateSkillForm } from '../utils/validators.js';
 
 const STATUS_META = {
   not_started: { label: 'Not Started', variant: 'neutral' },
-  in_progress: { label: 'In Progress', variant: 'sage' },
+  in_progress: { label: 'In Progress', variant: 'primary' },
   completed: { label: 'Completed', variant: 'gold' },
   paused: { label: 'Paused', variant: 'cream' },
 };
@@ -338,7 +338,7 @@ export function initSkillsController({ onNavigate, onOpenPlanner, onSkillsChange
     const openBtn = document.createElement('button');
     openBtn.type = 'button';
     openBtn.className = 'btn btn--secondary btn--sm';
-    openBtn.textContent = 'Open Skill';
+    openBtn.textContent = 'View Details';
     openBtn.addEventListener('click', () => navigateToDetail(skill.id));
 
     const planBtn = document.createElement('button');

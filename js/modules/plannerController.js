@@ -36,13 +36,13 @@ import { applyRealtimeRecordChange } from './dashboardMetrics.js';
 
 const PRIORITY_BADGE_VARIANT = {
   High: 'gold',
-  Medium: 'sage',
+  Medium: 'primary',
   Low: 'cream',
 };
 
 const WEEK_STATUS_BADGE_VARIANT = {
   'Not Started': 'neutral',
-  'In Progress': 'sage',
+  'In Progress': 'primary',
   Completed: 'gold',
 };
 

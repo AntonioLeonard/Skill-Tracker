@@ -22,8 +22,10 @@ A full-stack, framework-free **Individual Skill Learning Tracker** web applicati
 
 ## Features
 
-- **User Authentication & Profile Management**
-  - Registration (name, email, password), Sign in, Forgot/Reset Password recovery, Password visibility toggle, Session persistence, Route protection, and Profile editing (`full_name`, `learning_focus`, `weekly_goal_hours`).
+- **User Authentication, Three-Role Access Control & Audit Logging**
+  - **Learner** (`#/`): Registration (name, email, password), Sign In, Forgot/Reset Password recovery, Session persistence, Route protection, Profile editing (`full_name`, `learning_focus`, `weekly_goal_hours`), and full personal learning CRUD.
+  - **Super Admin** (`#/admin`, activated by clicking `"Sign In"` 3 times on the login page): Password-only verification against the server-side `SUPER_ADMIN_PASSWORD` Edge Function secret (no email or username required), short-lived server-verified session, rate limiting, and all 13 monitoring modules (Overview, Registered Users, Login History, Professor Access History, Learner Activity History, Learning Plan Creation History, Weekly Goals Added, Task Completion History, Daily Progress Updates, Weekly Reports, Monthly Reports, Total Learning Hours, Overall Progress, and Chronological Activity Timeline).
+  - **Professor** (`#/professor`, via `#/professor-login`): Shared access code verification (`PROFESSOR_ACCESS_CODE` secret) with arbitrary Email/Address input recorded strictly as an unverified display label, short-lived read-only session, 10 Overview KPIs, Completed Tasks, Skill Monitoring, Expandable 12-Week Learning Plans, Daily Learning Activity, Searchable/Filterable Learning History, Time Spent Learning Each Day, Weekly/Monthly Learning Hours Charts, Overall Progress Breakdown, and real-time updates via Supabase Realtime.
 - **Skill Management (`#/skills`, `#/skills/:id`)**
   - Full CRUD for skills with category, current & target proficiency levels, start & target dates, status, progress percentage, starter chips (`HTML & CSS`, `JavaScript`, `Python`, `React.js`, `SQL`, `Communication Skills`), search & filtering, and dedicated Skill Detail pages.
 - **12-Week Learning Planner (`#/planner`)**
@@ -154,21 +156,40 @@ Skill Tracker/
 
 ---
 
-## Database Schema
+## Database Schema & Edge Functions
 
-All database tables use **Row Level Security (RLS)** so authenticated users can read, insert, update, and delete **only their own rows** (`auth.uid()`).
+All database tables use **Row Level Security (RLS)** so learners can read/write **only their own rows**, professors have **strictly read-only** monitoring access, audit logs (`audit_events`, `login_history`) are immutable from clients, and privileged profile fields (`role`, `account_status`) are protected by a PostgreSQL trigger.
 
 1. Open **Supabase Dashboard -> SQL Editor**.
-2. Paste and run [`supabase/schema.sql`](supabase/schema.sql) (or run `supabase/migrations/001` through `005` in numeric order).
+2. Paste and run [`supabase/schema.sql`](supabase/schema.sql) (or run `supabase/migrations/001` through `008` in numeric order). If you previously ran `001–007`, run [`supabase/migrations/008_three_role_auth_sessions.sql`](supabase/migrations/008_three_role_auth_sessions.sql) in SQL Editor.
+3. Configure your server-side secrets in Supabase (never store these in frontend HTML/JS/CSS or GitHub):
+   ```bash
+   npx supabase login
+   npx supabase link --project-ref <your-project-ref>
+
+   npx supabase secrets set SUPER_ADMIN_PASSWORD="dec 16 1941"
+   npx supabase secrets set PROFESSOR_ACCESS_CODE="prof"
+   ```
+   *(Recommended: change the initial `SUPER_ADMIN_PASSWORD` and `PROFESSOR_ACCESS_CODE` values after initial testing.)*
+4. Deploy all 5 Edge Functions (note: `supabase/config.toml` disables gateway JWT blocking so custom tokens and `sb_publishable_` keys work cleanly with CORS):
+   ```bash
+   npx supabase functions deploy super-admin-login --no-verify-jwt
+   npx supabase functions deploy professor-auth --no-verify-jwt
+   npx supabase functions deploy professor-monitor --no-verify-jwt
+   npx supabase functions deploy audit-log --no-verify-jwt
+   npx supabase functions deploy admin-actions --no-verify-jwt
+   ```
+5. Verify that `js/config/supabaseConfig.js` has your **Project URL** (`https://<your-project-ref>.supabase.co`) and **Publishable / Anon Key**.
 
 Tables created:
-- `public.profiles` — User display name, email, learning focus, weekly goal hours (auto-populated via `on_auth_user_created` trigger).
+- `public.profiles` — User display name, email, protected `role` (`learner` / `professor` / `super_admin`), `account_status`, `last_login_at`, learning focus, weekly goal hours.
 - `public.skills` — User-tracked skills, proficiency levels, dates, objective, status, and auto-calculated `progress_percentage`.
-- `public.learning_plans` — One 12-week roadmap per `(user_id, skill_id)`.
-- `public.plan_weeks` — Weeks `1–12` objectives and `topics` (`jsonb`).
+- `public.learning_plans` — One 12-week roadmap per `(user_id, skill_id)` with `start_date`, `target_date`, and overall `objective`.
+- `public.plan_weeks` — Weeks `1–12` `title`, `objective`, and `topics` (`jsonb`).
 - `public.learning_tasks` — Weekly tasks with `planned_date`, `deadline`, `priority` (`Low`/`Medium`/`High`), and user-controlled `status` (`Not Started`/`In Progress`/`Completed`).
 - `public.daily_learning_logs` — Daily study records with duplicate-prevention partial unique indexes (`uq_daily_logs_user_date_task` and `uq_daily_logs_user_date_topic`).
-- **Realtime:** `supabase_realtime` publication + `REPLICA IDENTITY FULL` enabled for `skills`, `learning_plans`, `plan_weeks`, `learning_tasks`, and `daily_learning_logs`.
+- `public.monitoring_settings`, `public.professor_sessions`, `public.login_history`, `public.audit_events` — Designated learner target, short-lived server-issued professor tokens, login/logout history, and immutable learning/auth audit triggers.
+- **Realtime:** `supabase_realtime` publication + `REPLICA IDENTITY FULL` enabled across workspace and audit tables.
 
 ---
 

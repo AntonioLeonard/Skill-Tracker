@@ -10,6 +10,7 @@ import {
 } from './dom.js';
 import { ensureProfile, updateProfile } from '../services/profileService.js';
 import { validateProfileForm } from '../utils/validators.js';
+import { computeAnalyticsSnapshot } from './analyticsMetrics.js';
 import { appStore } from './state.js';
 
 function formatDate(isoString) {
@@ -24,7 +25,8 @@ function formatDate(isoString) {
 }
 
 /**
- * Wires profile loading, display rendering, and profile update submission.
+ * Wires profile loading, display rendering, learning statistics/achievements summary,
+ * and profile update submission.
  */
 export function initProfileController({ onProfileUpdated } = {}) {
   const form = qs('#profile-form');
@@ -38,6 +40,78 @@ export function initProfileController({ onProfileUpdated } = {}) {
   const focusErr = qs('#profile-learning-focus-error');
   const goalErr = qs('#profile-weekly-goal-error');
   const submitBtn = qs('#profile-submit-btn');
+
+  function renderProfileStats() {
+    const { skills, allPlans, allTasks, dailyLogs } = appStore.getState();
+    const snapshot = computeAnalyticsSnapshot({
+      skills,
+      allPlans,
+      allTasks,
+      dailyLogs,
+    });
+
+    setText(qs('#profile-stat-hours'), `${snapshot.totalHours.toFixed(1)} hrs`);
+    setText(
+      qs('#profile-stat-tasks'),
+      `${snapshot.taskStats.completed} / ${snapshot.taskStats.total}`
+    );
+
+    const skillsContainer = qs('#profile-skills-list');
+    if (skillsContainer) {
+      skillsContainer.innerHTML = '';
+      if (skills.length === 0) {
+        const span = document.createElement('span');
+        span.className = 'table-cell-sub';
+        span.textContent = 'No skills added yet.';
+        skillsContainer.appendChild(span);
+      } else {
+        for (const skill of skills) {
+          const badge = document.createElement('span');
+          badge.className =
+            skill.status === 'completed' ? 'badge badge--gold' : 'badge badge--primary';
+          badge.textContent = `${skill.name} · ${skill.progress_percentage ?? 0}%`;
+          skillsContainer.appendChild(badge);
+        }
+      }
+    }
+
+    const achList = qs('#profile-achievements-list');
+    const achBadge = qs('#profile-achievements-badge');
+    const unlocked = snapshot.achievements.filter((a) => a.unlocked);
+    setText(achBadge, `${unlocked.length} / ${snapshot.achievements.length}`);
+
+    if (achList) {
+      achList.innerHTML = '';
+      if (unlocked.length === 0) {
+        const li = document.createElement('li');
+        li.className = 'item-list__row';
+        const span = document.createElement('span');
+        span.className = 'table-cell-sub';
+        span.textContent =
+          'Complete learning milestones to unlock achievements.';
+        li.appendChild(span);
+        achList.appendChild(li);
+      } else {
+        for (const item of unlocked) {
+          const li = document.createElement('li');
+          li.className = 'item-list__row';
+          const info = document.createElement('div');
+          const title = document.createElement('div');
+          title.className = 'item-list__title';
+          title.textContent = item.title;
+          const meta = document.createElement('div');
+          meta.className = 'item-list__meta';
+          meta.textContent = item.description;
+          info.append(title, meta);
+          const badge = document.createElement('span');
+          badge.className = 'badge badge--gold';
+          badge.textContent = 'Unlocked';
+          li.append(info, badge);
+          achList.appendChild(li);
+        }
+      }
+    }
+  }
 
   function renderProfile(user, profile) {
     const displayName =
@@ -57,6 +131,8 @@ export function initProfileController({ onProfileUpdated } = {}) {
     if (emailInput) emailInput.value = email;
     if (focusInput) focusInput.value = profile?.learning_focus || '';
     if (goalInput) goalInput.value = String(weeklyGoal);
+
+    renderProfileStats();
   }
 
   async function loadUserProfile(user) {
@@ -131,5 +207,6 @@ export function initProfileController({ onProfileUpdated } = {}) {
   return {
     loadUserProfile,
     renderProfile,
+    renderProfileStats,
   };
 }

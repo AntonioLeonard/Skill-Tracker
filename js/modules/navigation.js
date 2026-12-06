@@ -1,20 +1,118 @@
 import { getInitials, qs, qsa, setText } from './dom.js';
-import { extractSkillIdFromRoute, isPublicAuthRoute } from './authGuard.js';
+import {
+  extractSkillIdFromRoute,
+  isPublicAuthRoute,
+  ROLES,
+} from './authGuard.js';
+
+const BREADCRUMB_BY_ROUTE = {
+  '/': 'Workspace / Overview',
+  '/skills': 'Workspace / My Skills',
+  '/skill-detail': 'Workspace / My Skills / Skill Plan',
+  '/planner': 'Workspace / 12-Week Planner',
+  '/practice': 'Workspace / Daily Progress',
+  '/analytics': 'Workspace / History & Analytics',
+  '/profile': 'Workspace / Profile',
+};
 
 /**
- * Manages auth vs workspace shell visibility and route-based view synchronization.
+ * Manages role-specific shell visibility (auth, learner, admin, professor),
+ * responsive mobile drawer state, and route-based view synchronization.
  */
 export function initNavigation() {
   const authShell = qs('#auth-shell');
   const workspaceShell = qs('#workspace-shell');
+  const adminShell = qs('#admin-shell');
+  const professorShell = qs('#professor-shell');
 
-  function syncShell(isAuthenticated, isRecoveryMode = false) {
+  const sidebar = qs('#sidebar');
+  const sidebarBackdrop = qs('#sidebar-backdrop');
+  const sidebarToggleBtn = qs('#sidebar-toggle-btn');
+  const sidebarCloseBtn = qs('#sidebar-close-btn');
+
+  function setMobileSidebarOpen(isOpen) {
+    if (sidebar) sidebar.classList.toggle('is-open', isOpen);
+    if (sidebarBackdrop) sidebarBackdrop.classList.toggle('is-visible', isOpen);
+    if (sidebarToggleBtn) {
+      sidebarToggleBtn.setAttribute('aria-expanded', String(isOpen));
+    }
+  }
+
+  sidebarToggleBtn?.addEventListener('click', () => {
+    const nextOpen = !sidebar?.classList.contains('is-open');
+    setMobileSidebarOpen(nextOpen);
+  });
+
+  sidebarCloseBtn?.addEventListener('click', () => setMobileSidebarOpen(false));
+  sidebarBackdrop?.addEventListener('click', () => setMobileSidebarOpen(false));
+
+  for (const item of qsa('#workspace-shell .nav-item')) {
+    item.addEventListener('click', () => setMobileSidebarOpen(false));
+  }
+
+  // Generic mobile drawer wiring for Admin & Professor sidebars
+  for (const toggle of qsa('[data-drawer-toggle]')) {
+    toggle.addEventListener('click', () => {
+      const targetSelector = toggle.dataset.drawerToggle;
+      const targetSidebar = qs(targetSelector);
+      const backdropSelector = toggle.dataset.drawerBackdrop;
+      const targetBackdrop = backdropSelector ? qs(backdropSelector) : null;
+      const nextOpen = !targetSidebar?.classList.contains('is-open');
+      targetSidebar?.classList.toggle('is-open', nextOpen);
+      targetBackdrop?.classList.toggle('is-visible', nextOpen);
+      toggle.setAttribute('aria-expanded', String(nextOpen));
+    });
+  }
+
+  for (const closeBtn of qsa('[data-drawer-close]')) {
+    closeBtn.addEventListener('click', () => {
+      const targetSidebar = qs(closeBtn.dataset.drawerClose);
+      const backdropSelector = closeBtn.dataset.drawerBackdrop;
+      const targetBackdrop = backdropSelector ? qs(backdropSelector) : null;
+      targetSidebar?.classList.remove('is-open');
+      targetBackdrop?.classList.remove('is-visible');
+    });
+  }
+
+  for (const backdrop of qsa('#admin-sidebar-backdrop, #prof-sidebar-backdrop')) {
+    backdrop.addEventListener('click', () => {
+      qs('#admin-sidebar')?.classList.remove('is-open');
+      qs('#prof-sidebar')?.classList.remove('is-open');
+      backdrop.classList.remove('is-visible');
+    });
+  }
+
+  for (const item of qsa('.admin-nav-item, .prof-nav-item')) {
+    item.addEventListener('click', () => {
+      qs('#admin-sidebar')?.classList.remove('is-open');
+      qs('#prof-sidebar')?.classList.remove('is-open');
+      qs('#admin-sidebar-backdrop')?.classList.remove('is-visible');
+      qs('#prof-sidebar-backdrop')?.classList.remove('is-visible');
+    });
+  }
+
+  function syncShell(
+    isAuthenticated,
+    isRecoveryMode = false,
+    role = ROLES.LEARNER
+  ) {
     const showWorkspace = isAuthenticated && !isRecoveryMode;
     if (authShell) authShell.hidden = showWorkspace;
-    if (workspaceShell) workspaceShell.hidden = !showWorkspace;
+    if (workspaceShell) {
+      workspaceShell.hidden = !(showWorkspace && role === ROLES.LEARNER);
+    }
+    if (adminShell) {
+      adminShell.hidden = !(showWorkspace && role === ROLES.SUPER_ADMIN);
+    }
+    if (professorShell) {
+      professorShell.hidden = !(showWorkspace && role === ROLES.PROFESSOR);
+    }
+    setMobileSidebarOpen(false);
   }
 
   function syncActiveRoute(activeRoute, metadata = {}) {
+    setMobileSidebarOpen(false);
+
     if (isPublicAuthRoute(activeRoute)) {
       const authPanels = qsa('.auth-panel');
       for (const panel of authPanels) {
@@ -29,7 +127,9 @@ export function initNavigation() {
 
     const navItems = qsa('.nav-item');
     for (const item of navItems) {
-      item.classList.toggle('is-active', item.dataset.route === targetNavRoute);
+      if (item.dataset.route) {
+        item.classList.toggle('is-active', item.dataset.route === targetNavRoute);
+      }
     }
 
     const panels = qsa('.view-panel');
@@ -39,11 +139,16 @@ export function initNavigation() {
 
     const titleEl = qs('#page-title');
     const subtitleEl = qs('#page-subtitle');
+    const breadcrumbEl = qs('#page-breadcrumb');
     if (titleEl && metadata.title) {
       titleEl.textContent = metadata.title;
     }
     if (subtitleEl && metadata.subtitle) {
       subtitleEl.textContent = metadata.subtitle;
+    }
+    if (breadcrumbEl) {
+      breadcrumbEl.textContent =
+        BREADCRUMB_BY_ROUTE[targetView] || 'Workspace / Overview';
     }
   }
 

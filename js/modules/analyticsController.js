@@ -8,7 +8,7 @@ import { formatDuration } from '../services/dailyLogService.js';
 import { isValidHttpUrl } from '../utils/validators.js';
 
 const TASK_STATUS_BADGE = {
-  Completed: 'sage',
+  Completed: 'primary',
   'In Progress': 'gold',
   'Not Started': 'neutral',
 };
@@ -128,7 +128,7 @@ export function initAnalyticsController() {
         y,
         width: barW,
         height: barH,
-        rx: 4,
+        rx: 6,
         fill: idx === series.length - 1 ? latestColor : barColor,
       });
 
@@ -190,15 +190,15 @@ export function initAnalyticsController() {
         cy,
         r: radius,
         fill: 'none',
-        stroke: '#EFECE3',
+        stroke: '#EFE8DC',
         'stroke-width': 18,
       })
     );
 
     if (taskStats.total > 0) {
       const segments = [
-        { count: taskStats.completed, color: '#8FA28A' },
-        { count: taskStats.inProgress, color: '#C8A96B' },
+        { count: taskStats.completed, color: '#6D4835' },
+        { count: taskStats.inProgress, color: '#907346' },
       ];
 
       let cumulativeOffset = 0;
@@ -248,7 +248,7 @@ export function initAnalyticsController() {
     donutEl.appendChild(svg);
 
     const legendItems = [
-      { label: 'Completed', count: taskStats.completed, cls: 'sage' },
+      { label: 'Completed', count: taskStats.completed, cls: 'primary' },
       { label: 'In Progress', count: taskStats.inProgress, cls: 'gold' },
       { label: 'Not Started', count: taskStats.notStarted, cls: 'cream' },
     ];
@@ -636,14 +636,14 @@ export function initAnalyticsController() {
     renderHoursBarChart(
       qs('#analytics-weekly-chart'),
       snapshot.weeklySeries,
-      '#8FA28A',
-      '#C8A96B'
+      '#6D4835',
+      '#907346'
     );
     renderHoursBarChart(
       qs('#analytics-monthly-chart'),
       snapshot.monthlySeries,
-      '#C7D3C0',
-      '#8FA28A'
+      '#916E60',
+      '#6D431F'
     );
     renderSkillProgress(snapshot.skillAnalytics);
     renderTaskDonut(snapshot.taskStats);

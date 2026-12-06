@@ -1,8 +1,11 @@
 import { qs } from './modules/dom.js';
 import {
   extractSkillIdFromRoute,
+  getHomeRouteForRole,
   resolveAuthRedirect,
+  ROLES,
 } from './modules/authGuard.js';
+import { initAdminController } from './modules/adminController.js';
 import { initAuthController } from './modules/authController.js';
 import { initAnalyticsController } from './modules/analyticsController.js';
 import { initDailyProgressController } from './modules/dailyProgressController.js';
@@ -10,16 +13,33 @@ import { initDashboardController } from './modules/dashboardController.js';
 import { applyRealtimeRecordChange } from './modules/dashboardMetrics.js';
 import { initNavigation } from './modules/navigation.js';
 import { initPlannerController } from './modules/plannerController.js';
+import { initProfessorController } from './modules/professorController.js';
 import { initProfileController } from './modules/profileController.js';
 import { createRouter } from './modules/router.js';
 import { initSkillsController } from './modules/skillsController.js';
 import { appStore } from './modules/state.js';
-import { getCurrentSession, onAuthStateChange } from './services/authService.js';
+import {
+  getCurrentSession,
+  logout,
+  onAuthStateChange,
+} from './services/authService.js';
 import { listAllPlans, listAllTasks } from './services/plannerService.js';
 import {
+  notifyMonitoringSync,
+  subscribeToProfessorMonitoring,
+  subscribeToSuperAdminMonitoring,
   subscribeToUserWorkspace,
+  unsubscribeFromMonitoringChannels,
   unsubscribeFromUserWorkspace,
 } from './services/realtimeService.js';
+import {
+  logoutProfessorSession,
+  logoutSuperAdminSession,
+  recordAuthAuditEvent,
+  resolveAuthenticatedRole,
+  verifyProfessorSession,
+  verifySuperAdminSession,
+} from './services/roleAuthService.js';
 import { initSupabase } from './services/supabaseClient.js';
 import { logger } from './utils/logger.js';
 
@@ -77,6 +97,8 @@ async function bootstrap() {
   let dailyProgressController = null;
   let dashboardController = null;
   let analyticsController = null;
+  let adminController = null;
+  let professorController = null;
 
   const navigation = initNavigation();
 
@@ -85,6 +107,7 @@ async function bootstrap() {
     analyticsController?.renderAnalytics();
     skillsController?.renderSkillsList();
     dailyProgressController?.renderDailyProgress();
+    profileController?.renderProfileStats();
     const detailId = extractSkillIdFromRoute(appStore.getState().currentRoute);
     if (detailId) {
       skillsController?.renderSkillDetail(detailId);
@@ -97,6 +120,7 @@ async function bootstrap() {
     const nextSkills = applyRealtimeRecordChange(skills, 'UPDATE', updatedSkill);
     appStore.setState({ skills: nextSkills });
     refreshAllViews();
+    notifyMonitoringSync('skills');
   }
 
   dashboardController = initDashboardController({
@@ -110,6 +134,7 @@ async function bootstrap() {
     onProfileUpdated: (user, profile) => {
       navigation.syncUserSummary(user, profile);
       dashboardController?.renderDashboard();
+      notifyMonitoringSync('profiles');
     },
   });
 
@@ -125,6 +150,7 @@ async function bootstrap() {
         dailyProgressController?.refreshTasksForSkill(activeSkillId);
       }
       dailyProgressController?.renderDailyProgress();
+      notifyMonitoringSync('planner');
     },
   });
 
@@ -134,13 +160,25 @@ async function bootstrap() {
       dashboardController?.renderDashboard();
       analyticsController?.renderAnalytics();
       plannerController?.renderPlanner();
+      notifyMonitoringSync('daily_learning_logs');
     },
   });
 
   skillsController = initSkillsController({
     onNavigate: (path) => router?.navigate(path),
     onOpenPlanner: (skillId) => plannerController.openPlannerForSkill(skillId),
-    onSkillsChanged: () => refreshAllViews(),
+    onSkillsChanged: () => {
+      refreshAllViews();
+      notifyMonitoringSync('skills');
+    },
+  });
+
+  adminController = initAdminController({
+    onLogout: () => handleSignedOut(),
+  });
+
+  professorController = initProfessorController({
+    onLogout: () => handleSignedOut(),
   });
 
   appStore.subscribe(renderStatus);
@@ -255,12 +293,22 @@ async function bootstrap() {
   }
 
   function applyRouteGuard(route) {
-    const { session, isRecoveryMode } = appStore.getState();
-    const isAuthenticated = Boolean(session?.user);
+    const { session, adminSession, professorSession, userRole, isRecoveryMode } =
+      appStore.getState();
+    const isAuthenticated = Boolean(
+      session?.user || adminSession?.token || professorSession?.token
+    );
+    const activeRole = adminSession?.token
+      ? ROLES.SUPER_ADMIN
+      : professorSession?.token
+        ? ROLES.PROFESSOR
+        : userRole || ROLES.LEARNER;
+
     const redirectTarget = resolveAuthRedirect(
       route,
       isAuthenticated,
-      isRecoveryMode
+      isRecoveryMode,
+      activeRole
     );
 
     if (redirectTarget) {
@@ -268,13 +316,32 @@ async function bootstrap() {
       return;
     }
 
+    appStore.setState({ currentRoute: route });
+    navigation.syncShell(isAuthenticated, isRecoveryMode, activeRole);
+
+    if (!isAuthenticated || isRecoveryMode) {
+      navigation.syncActiveRoute(route);
+      return;
+    }
+
+    if (activeRole === ROLES.SUPER_ADMIN) {
+      adminController.syncAdminRoute(route);
+      adminController.renderAdminDashboard();
+      return;
+    }
+
+    if (activeRole === ROLES.PROFESSOR) {
+      professorController.syncProfessorRoute(route);
+      professorController.renderProfessorDashboard();
+      return;
+    }
+
+    // Learner Workspace Routing
     const detailSkillId = extractSkillIdFromRoute(route);
     const meta = detailSkillId
       ? ROUTE_META['/skill-detail']
       : ROUTE_META[route];
 
-    appStore.setState({ currentRoute: route });
-    navigation.syncShell(isAuthenticated, isRecoveryMode);
     navigation.syncActiveRoute(route, meta);
 
     if (route === '/') {
@@ -287,6 +354,10 @@ async function bootstrap() {
 
     if (route === '/analytics') {
       analyticsController.renderAnalytics();
+    }
+
+    if (route === '/profile') {
+      profileController.renderProfileStats();
     }
 
     if (detailSkillId) {
@@ -324,17 +395,84 @@ async function bootstrap() {
   let loadedUserId = null;
   let sessionLoadPromise = null;
 
+  async function handleAdminSessionActivated(
+    adminSession,
+    { redirectToDashboard = true } = {}
+  ) {
+    await unsubscribeFromUserWorkspace();
+    appStore.setState({
+      adminSession,
+      professorSession: null,
+      userRole: ROLES.SUPER_ADMIN,
+      isRecoveryMode: false,
+    });
+
+    await adminController.refreshSnapshot();
+
+    await subscribeToSuperAdminMonitoring({
+      onTableChange: () => {
+        adminController.refreshSnapshot();
+      },
+      onStatusChange: (status) => {
+        appStore.setState({ monitoringRealtimeStatus: status });
+        adminController.renderAdminDashboard();
+      },
+    });
+
+    if (redirectToDashboard) {
+      router.navigate('/admin');
+    } else {
+      applyRouteGuard(router.getCurrentRoute());
+    }
+  }
+
+  async function handleProfessorSessionActivated(
+    professorSession,
+    { redirectToDashboard = true } = {}
+  ) {
+    await unsubscribeFromUserWorkspace();
+    appStore.setState({
+      adminSession: null,
+      professorSession,
+      userRole: ROLES.PROFESSOR,
+      isRecoveryMode: false,
+    });
+
+    await professorController.refreshSnapshot();
+
+    await subscribeToProfessorMonitoring({
+      onUpdate: () => {
+        professorController.refreshSnapshot();
+      },
+      onStatusChange: (status) => {
+        appStore.setState({ monitoringRealtimeStatus: status });
+        professorController.renderProfessorDashboard();
+      },
+    });
+
+    if (redirectToDashboard) {
+      router.navigate('/professor');
+    } else {
+      applyRouteGuard(router.getCurrentRoute());
+    }
+  }
+
   async function handleAuthenticatedSession(
     session,
-    { redirectToDashboard = false } = {}
+    {
+      redirectToDashboard = false,
+      preloadedProfile = null,
+      recordLoginAudit = false,
+    } = {}
   ) {
     const targetUserId = session?.user?.id;
     if (!targetUserId) return;
 
     if (loadedUserId === targetUserId && !sessionLoadPromise) {
       appStore.setState({ session, isRecoveryMode: false });
+      const activeRole = appStore.getState().userRole || ROLES.LEARNER;
       if (redirectToDashboard) {
-        router.navigate('/');
+        router.navigate(getHomeRouteForRole(activeRole));
       } else {
         applyRouteGuard(router.getCurrentRoute());
       }
@@ -344,7 +482,7 @@ async function bootstrap() {
     if (sessionLoadPromise && loadedUserId === targetUserId) {
       await sessionLoadPromise;
       if (redirectToDashboard) {
-        router.navigate('/');
+        router.navigate(getHomeRouteForRole(appStore.getState().userRole));
       }
       return;
     }
@@ -352,13 +490,64 @@ async function bootstrap() {
     loadedUserId = targetUserId;
     appStore.setState({
       session,
+      professorSession: null,
       isRecoveryMode: false,
     });
-    dashboardController.renderDashboard();
+
+    let resolvedRole = ROLES.LEARNER;
 
     sessionLoadPromise = (async () => {
-      const [profile, skills, plansRes, tasksRes] = await Promise.all([
-        profileController.loadUserProfile(session.user),
+      const profile =
+        preloadedProfile || (await profileController.loadUserProfile(session.user));
+
+      if (profile?.account_status === 'suspended') {
+        await logout();
+        loadedUserId = null;
+        appStore.setState({ session: null, profile: null, userRole: ROLES.LEARNER });
+        router.navigate('/login');
+        return;
+      }
+
+      resolvedRole = resolveAuthenticatedRole(profile);
+      appStore.setState({ profile, userRole: resolvedRole });
+
+      if (recordLoginAudit) {
+        recordAuthAuditEvent({
+          eventType: 'auth.login.success',
+          accessToken: session.access_token,
+        });
+      }
+
+      if (resolvedRole === ROLES.SUPER_ADMIN) {
+        await adminController.refreshSnapshot();
+        await subscribeToSuperAdminMonitoring({
+          onTableChange: () => {
+            adminController.refreshSnapshot();
+          },
+          onStatusChange: (status) => {
+            appStore.setState({ monitoringRealtimeStatus: status });
+            adminController.renderAdminDashboard();
+          },
+        });
+        return;
+      }
+
+      if (resolvedRole === ROLES.PROFESSOR) {
+        await professorController.refreshSnapshot();
+        await subscribeToProfessorMonitoring({
+          onUpdate: () => {
+            professorController.refreshSnapshot();
+          },
+          onStatusChange: (status) => {
+            appStore.setState({ monitoringRealtimeStatus: status });
+            professorController.renderProfessorDashboard();
+          },
+        });
+        return;
+      }
+
+      // Learner workspace bootstrap
+      const [skills, plansRes, tasksRes] = await Promise.all([
         skillsController.loadUserSkills(targetUserId),
         listAllPlans(targetUserId),
         listAllTasks(targetUserId),
@@ -379,6 +568,7 @@ async function bootstrap() {
       navigation.syncUserSummary(session.user, profile);
       dashboardController.renderDashboard();
       analyticsController.renderAnalytics();
+      profileController.renderProfileStats();
 
       await subscribeToUserWorkspace(targetUserId, {
         onTableChange: handleRealtimeChange,
@@ -396,41 +586,95 @@ async function bootstrap() {
     }
 
     if (redirectToDashboard) {
-      router.navigate('/');
+      router.navigate(getHomeRouteForRole(resolvedRole));
     } else {
       applyRouteGuard(router.getCurrentRoute());
     }
   }
 
+  let isSigningOut = false;
+
   async function handleSignedOut() {
-    if (!loadedUserId && !appStore.getState().session) {
-      applyRouteGuard('/login');
-      return;
+    if (isSigningOut) return;
+    isSigningOut = true;
+
+    try {
+      const { session, adminSession, professorSession } = appStore.getState();
+
+      if (adminSession?.token) {
+        await logoutSuperAdminSession();
+      }
+
+      if (professorSession?.token) {
+        await logoutProfessorSession();
+      }
+
+      if (session?.access_token) {
+        await recordAuthAuditEvent({
+          eventType: 'auth.logout',
+          accessToken: session.access_token,
+        });
+        await logout();
+      }
+
+      loadedUserId = null;
+      sessionLoadPromise = null;
+      await unsubscribeFromUserWorkspace();
+      await unsubscribeFromMonitoringChannels();
+
+      appStore.setState({
+        session: null,
+        profile: null,
+        userRole: ROLES.LEARNER,
+        adminSession: null,
+        professorSession: null,
+        isRecoveryMode: false,
+        allPlans: [],
+        allTasks: [],
+        adminSnapshot: null,
+        professorSnapshot: null,
+        realtimeStatus: 'disconnected',
+        monitoringRealtimeStatus: 'disconnected',
+      });
+      skillsController.clearSkills();
+      plannerController.clearPlanner();
+      dailyProgressController.clearDailyLogs();
+      dashboardController.renderDashboard();
+      analyticsController.renderAnalytics();
+      navigation.syncShell(false, false, ROLES.LEARNER);
+      router.navigate('/login');
+    } finally {
+      isSigningOut = false;
     }
-    loadedUserId = null;
-    sessionLoadPromise = null;
-    await unsubscribeFromUserWorkspace();
-    appStore.setState({
-      session: null,
-      profile: null,
-      isRecoveryMode: false,
-      allPlans: [],
-      allTasks: [],
-      realtimeStatus: 'disconnected',
-    });
-    skillsController.clearSkills();
-    plannerController.clearPlanner();
-    dailyProgressController.clearDailyLogs();
-    dashboardController.renderDashboard();
-    analyticsController.renderAnalytics();
-    navigation.syncShell(false, false);
-    router.navigate('/login');
   }
 
   initAuthController({
     onAuthSuccess: async (session) => {
       if (session) {
         await handleAuthenticatedSession(session, {
+          redirectToDashboard: true,
+          recordLoginAudit: true,
+        });
+      }
+    },
+    onAdminAuthSuccess: async ({ adminSession, session, profile } = {}) => {
+      if (adminSession?.token) {
+        await handleAdminSessionActivated(adminSession, {
+          redirectToDashboard: true,
+        });
+        return;
+      }
+      if (session) {
+        await handleAuthenticatedSession(session, {
+          redirectToDashboard: true,
+          preloadedProfile: profile,
+          recordLoginAudit: false,
+        });
+      }
+    },
+    onProfessorAuthSuccess: async (professorSession) => {
+      if (professorSession) {
+        await handleProfessorSessionActivated(professorSession, {
           redirectToDashboard: true,
         });
       }
@@ -452,6 +696,7 @@ async function bootstrap() {
 
   window.addEventListener('beforeunload', () => {
     unsubscribeFromUserWorkspace();
+    unsubscribeFromMonitoringChannels();
   });
 
   const hasAuthCallbackHash = /(?:access_token|refresh_token|type=recovery|error_description)=/i.test(
@@ -472,21 +717,25 @@ async function bootstrap() {
     onAuthStateChange(async (event, nextSession) => {
       if (event === 'PASSWORD_RECOVERY') {
         await unsubscribeFromUserWorkspace();
+        await unsubscribeFromMonitoringChannels();
         appStore.setState({ session: nextSession, isRecoveryMode: true });
         navigation.syncShell(false, true);
         router.navigate('/reset-password');
         return;
       }
 
-      if (event === 'SIGNED_OUT' || !nextSession) {
-        await handleSignedOut();
+      if (event === 'SIGNED_OUT') {
+        if (!isSigningOut && appStore.getState().session) {
+          await handleSignedOut();
+        }
         return;
       }
 
       if (
-        event === 'SIGNED_IN' ||
-        event === 'TOKEN_REFRESHED' ||
-        event === 'USER_UPDATED'
+        nextSession &&
+        (event === 'SIGNED_IN' ||
+          event === 'TOKEN_REFRESHED' ||
+          event === 'USER_UPDATED')
       ) {
         const currentUserId = appStore.getState().session?.user?.id;
         appStore.setState({ session: nextSession });
@@ -505,7 +754,22 @@ async function bootstrap() {
     if (session) {
       await handleAuthenticatedSession(session);
     } else {
-      applyRouteGuard(router.getCurrentRoute());
+      // Check for an active server-verified Super Admin or Professor session
+      const adminSession = await verifySuperAdminSession();
+      if (adminSession) {
+        await handleAdminSessionActivated(adminSession, {
+          redirectToDashboard: false,
+        });
+      } else {
+        const profSession = await verifyProfessorSession();
+        if (profSession) {
+          await handleProfessorSessionActivated(profSession, {
+            redirectToDashboard: false,
+          });
+        } else {
+          applyRouteGuard(router.getCurrentRoute());
+        }
+      }
     }
   } else if (hasAuthCallbackHash) {
     router.start();

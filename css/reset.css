@@ -8,6 +8,7 @@
 html {
   -webkit-text-size-adjust: 100%;
   line-height: 1.5;
+  scroll-behavior: smooth;
 }
 
 body {
@@ -15,6 +16,7 @@ body {
   min-height: 100vh;
   font-family: var(--font-sans);
   font-size: var(--text-base);
+  font-weight: 400;
   color: var(--color-text-primary);
   background-color: var(--color-bg-main);
   -webkit-font-smoothing: antialiased;
@@ -31,6 +33,14 @@ blockquote,
 dl,
 dd {
   margin: 0;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-weight: 500;
+  letter-spacing: -0.025em;
 }
 
 ul,
@@ -65,10 +75,21 @@ a {
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-sage);
+  outline: 2px solid var(--color-primary);
   outline-offset: 2px;
 }
 
 [hidden] {
   display: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
 }

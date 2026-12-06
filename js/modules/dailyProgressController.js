@@ -24,13 +24,13 @@ import { isValidHttpUrl, validateDailyLogForm } from '../utils/validators.js';
 
 const STATUS_BADGE_VARIANT = {
   'Not Started': 'neutral',
-  'In Progress': 'sage',
+  'In Progress': 'primary',
   Completed: 'gold',
 };
 
 const PRIORITY_BADGE_VARIANT = {
   High: 'gold',
-  Medium: 'sage',
+  Medium: 'primary',
   Low: 'cream',
 };
 
@@ -848,6 +848,11 @@ export function initDailyProgressController({
   }
 
   if (dateInput) dateInput.value = getTodayIsoDate();
+
+  qs('#daily-scroll-to-form-btn')?.addEventListener('click', () => {
+    form?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    topicInput?.focus();
+  });
 
   skillSelect?.addEventListener('change', async () => {
     hideAlert(tasksAlertEl);

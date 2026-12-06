@@ -12,7 +12,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300..600;1,9..40,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap"
       rel="stylesheet"
     />
     <link rel="stylesheet" href="./css/reset.css" />
@@ -25,40 +25,98 @@
          AUTHENTICATION SHELL (Visible only when unauthenticated or resetting)
          ==================================================================== -->
     <div id="auth-shell" class="auth-layout">
-      <div class="auth-container">
-        <div class="auth-brand">
-          <img
-            src="./assets/icons/favicon.svg"
-            alt=""
-            class="auth-brand__logo"
-            width="40"
-            height="40"
-          />
-          <div>
-            <div class="brand__name">Skill Tracker</div>
-            <div class="brand__tag">Individual Skill Learning Workspace</div>
+      <div class="auth-showcase">
+        <div class="auth-hero">
+          <div class="auth-brand">
+            <img
+              src="./assets/icons/favicon.svg"
+              alt=""
+              class="auth-brand__logo"
+              width="38"
+              height="38"
+            />
+            <div>
+              <div class="brand__name">Skill Tracker</div>
+              <div class="brand__tag">Individual Learning Workspace</div>
+            </div>
+          </div>
+
+          <div class="auth-eyebrow">
+            <span class="auth-eyebrow__dot" aria-hidden="true"></span>
+            <span>Structured 12-week roadmaps &amp; daily study logs</span>
+          </div>
+
+          <h1 class="auth-hero__title">
+            Master every skill with <em>calm</em>, measurable structure.
+          </h1>
+
+          <p class="auth-hero__desc">
+            Turn long-term career goals into weekly learning objectives, log daily study sessions with evidence, and track real progress from a single quiet workspace.
+          </p>
+
+          <!-- Editorial Product Preview (Original CSS/SVG showcase) -->
+          <div class="auth-preview" aria-hidden="true">
+            <div class="auth-preview__top">
+              <div class="auth-preview__dots">
+                <span></span>
+                <span></span>
+                <span></span>
+              </div>
+              <span class="auth-preview__pill">12-Week Learning Workspace</span>
+            </div>
+
+            <div class="auth-preview__metrics">
+              <div class="auth-preview__metric">
+                <span class="auth-preview__metric-label">Active Roadmap</span>
+                <span class="auth-preview__metric-value">12 Weeks</span>
+              </div>
+              <div class="auth-preview__metric">
+                <span class="auth-preview__metric-label">Progress Source</span>
+                <span class="auth-preview__metric-value">Task-Linked</span>
+              </div>
+              <div class="auth-preview__metric">
+                <span class="auth-preview__metric-label">Sync</span>
+                <span class="auth-preview__metric-value">Live</span>
+              </div>
+            </div>
+
+            <div class="auth-preview__roadmap">
+              <div class="auth-preview__step">
+                <span><strong>1. Define Skills</strong> — Proficiency &amp; target dates</span>
+                <span class="badge badge--primary">Skills</span>
+              </div>
+              <div class="auth-preview__step">
+                <span><strong>2. 12-Week Plan</strong> — Weekly topics &amp; deadlines</span>
+                <span class="badge badge--gold">Planner</span>
+              </div>
+              <div class="auth-preview__step">
+                <span><strong>3. Daily Journal</strong> — Study logs &amp; analytics</span>
+                <span class="badge badge--cream">Journal</span>
+              </div>
+            </div>
           </div>
         </div>
 
-        <div id="auth-config-banner" class="alert alert--info" hidden>
-          Supabase credentials are not configured yet. Update
-          <code>js/config/supabaseConfig.js</code> and run
-          <code>supabase/migrations/001_create_profiles.sql</code> to enable live
-          authentication.
-        </div>
-
-        <!-- 1. Login Page -->
-        <section
-          class="auth-card auth-panel"
-          data-auth-view="/login"
-          aria-labelledby="login-heading"
-        >
-          <div class="auth-card__header">
-            <h1 id="login-heading" class="auth-card__title">Sign in</h1>
-            <p class="auth-card__subtitle">
-              Access your skill tracker and learning progress.
-            </p>
+        <div class="auth-container">
+          <div id="auth-config-banner" class="alert alert--info" hidden>
+            Supabase credentials are not configured yet. Update
+            <code>js/config/supabaseConfig.js</code> and run
+            <code>supabase/migrations/001_create_profiles.sql</code> to enable live
+            authentication.
           </div>
+
+          <!-- 1. Login Page -->
+          <section
+            class="auth-card auth-panel"
+            data-auth-view="/login"
+            aria-labelledby="login-heading"
+          >
+            <div class="auth-card__header">
+              <h1 id="login-heading" class="auth-card__title">Sign In</h1>
+              <p id="login-subtitle" class="auth-card__subtitle">
+                Access your skill tracker and learning progress.
+              </p>
+            </div>
 
           <div id="login-alert" class="alert" role="alert" hidden></div>
 
@@ -113,13 +171,72 @@
               type="submit"
               class="btn btn--primary btn--full"
             >
-              Sign in
+              Sign In
             </button>
           </form>
 
-          <div class="auth-card__footer">
-            <span>New to Skill Tracker?</span>
-            <a href="#/register" class="auth-link">Create an account</a>
+          <!-- Hidden Super Admin Password Screen (activated via 3 clicks on "Sign In") -->
+          <div id="super-admin-login-panel" class="stack-md admin-unlock-panel" hidden>
+            <div id="admin-login-alert" class="alert" role="alert" hidden></div>
+
+            <form id="super-admin-login-form" class="stack-md" novalidate>
+              <div class="form-group">
+                <label for="admin-password-input" class="form-label">
+                  Password
+                </label>
+                <div class="password-field">
+                  <input
+                    id="admin-password-input"
+                    name="password"
+                    type="password"
+                    class="input"
+                    autocomplete="off"
+                    placeholder="Enter Super Admin password"
+                    required
+                  />
+                  <button
+                    type="button"
+                    class="password-toggle"
+                    data-password-toggle="admin-password-input"
+                    aria-label="Show password"
+                    aria-pressed="false"
+                  >
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+                      <circle cx="12" cy="12" r="3" />
+                    </svg>
+                  </button>
+                </div>
+                <span id="admin-password-error" class="field-error" hidden></span>
+              </div>
+
+              <button
+                id="admin-unlock-btn"
+                type="submit"
+                class="btn btn--primary btn--full"
+              >
+                Unlock Dashboard
+              </button>
+
+              <button
+                id="admin-back-btn"
+                type="button"
+                class="btn btn--outline btn--full"
+              >
+                Back to Normal Login
+              </button>
+            </form>
+          </div>
+
+          <div id="login-footer" class="stack-sm">
+            <div class="auth-card__footer">
+              <span>New to Skill Tracker?</span>
+              <a href="#/register" class="auth-link">Create Account</a>
+            </div>
+            <div class="auth-card__footer auth-card__footer--subtle">
+              <span>Faculty monitoring access?</span>
+              <a href="#/professor-login" class="btn btn--outline btn--sm">Professor Login</a>
+            </div>
           </div>
         </section>
 
@@ -386,6 +503,84 @@
             <a href="#/login" class="auth-link">Back to sign in</a>
           </div>
         </section>
+
+        <!-- 4. Professor Monitoring Login Page -->
+        <section
+          class="auth-card auth-panel"
+          data-auth-view="/professor-login"
+          hidden
+          aria-labelledby="prof-login-heading"
+        >
+          <div class="auth-card__header">
+            <h1 id="prof-login-heading" class="auth-card__title">Professor Login</h1>
+            <p class="auth-card__subtitle">
+              Read-only monitoring access for reviewing learner progress and reports.
+            </p>
+          </div>
+
+          <div id="prof-login-alert" class="alert" role="alert" hidden></div>
+
+          <form id="prof-login-form" class="stack-md" novalidate>
+            <div class="form-group">
+              <label for="prof-name-input" class="form-label">Email / Address</label>
+              <input
+                id="prof-name-input"
+                name="emailOrAddress"
+                type="text"
+                class="input"
+                autocomplete="off"
+                placeholder="professor@university.edu or Dr. Sarah Jenkins"
+                required
+              />
+              <span class="form-hint">
+                Any email or identifier is accepted without registration and recorded as an unverified display label.
+              </span>
+              <span id="prof-name-error" class="field-error" hidden></span>
+            </div>
+
+            <div class="form-group">
+              <label for="prof-code-input" class="form-label">Professor Access Code</label>
+              <div class="password-field">
+                <input
+                  id="prof-code-input"
+                  name="accessCode"
+                  type="password"
+                  class="input"
+                  autocomplete="off"
+                  placeholder="Enter shared professor access code"
+                  required
+                />
+                <button
+                  type="button"
+                  class="password-toggle"
+                  data-password-toggle="prof-code-input"
+                  aria-label="Show access code"
+                  aria-pressed="false"
+                >
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+                    <circle cx="12" cy="12" r="3" />
+                  </svg>
+                </button>
+              </div>
+              <span id="prof-code-error" class="field-error" hidden></span>
+            </div>
+
+            <button
+              id="prof-login-btn"
+              type="submit"
+              class="btn btn--primary btn--full"
+            >
+              Sign in as Professor
+            </button>
+          </form>
+
+          <div class="auth-card__footer">
+            <span>Learner account?</span>
+            <a href="#/login" class="auth-link">Back to Normal Sign In</a>
+          </div>
+        </section>
+        </div>
       </div>
     </div>
 
@@ -393,7 +588,8 @@
          PROTECTED WORKSPACE SHELL (Visible only when authenticated)
          ==================================================================== -->
     <div id="workspace-shell" class="app-layout" hidden>
-      <!-- Professional Sidebar Navigation -->
+      <div id="sidebar-backdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+      <!-- Editorial Sidebar Navigation -->
       <aside id="sidebar" class="sidebar" aria-label="Primary sidebar">
         <div class="sidebar__header">
           <a href="#/" class="brand">
@@ -409,6 +605,17 @@
               <div class="brand__tag">Learning Workspace</div>
             </div>
           </a>
+          <button
+            type="button"
+            id="sidebar-close-btn"
+            class="btn btn--ghost btn--icon sidebar-mobile-toggle"
+            aria-label="Close navigation menu"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 6 6 18" />
+              <path d="m6 6 12 12" />
+            </svg>
+          </button>
         </div>
 
         <nav class="sidebar__nav" aria-label="Workspace navigation">
@@ -505,7 +712,26 @@
         <!-- Top Navigation Bar -->
         <header class="topbar">
           <div class="topbar__left">
+            <button
+              type="button"
+              id="sidebar-toggle-btn"
+              class="btn btn--outline btn--icon sidebar-mobile-toggle"
+              aria-label="Open navigation menu"
+              aria-controls="sidebar"
+              aria-expanded="false"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="4" y1="6" x2="20" y2="6" />
+                <line x1="4" y1="12" x2="20" y2="12" />
+                <line x1="4" y1="18" x2="20" y2="18" />
+              </svg>
+            </button>
             <div class="topbar__title-group">
+              <div id="page-breadcrumb" class="topbar__breadcrumb">
+                <span>Workspace</span>
+                <span aria-hidden="true">/</span>
+                <span>Overview</span>
+              </div>
               <h1 id="page-title" class="topbar__title">Dashboard</h1>
               <p id="page-subtitle" class="topbar__subtitle">
                 Live learning overview &amp; real-time progress analytics.
@@ -533,27 +759,28 @@
           <section class="view-panel" data-view="/" aria-labelledby="dashboard-heading">
             <div class="page-header">
               <div>
-                <div class="btn-group">
-                  <h2 id="dashboard-heading" class="page-header__title">
-                    Learning Dashboard
-                  </h2>
+                <div class="page-header__eyebrow">
                   <span id="dashboard-realtime-badge" class="badge badge--neutral">
                     Realtime: Connecting...
                   </span>
+                  <span>Learning Workspace</span>
                 </div>
+                <h2 id="dashboard-heading" class="page-header__title">
+                  Learning Dashboard
+                </h2>
                 <p class="page-header__subtitle">
                   Live overview synchronized across skills, 12-week plans, tasks, and daily study records.
                 </p>
               </div>
               <div class="btn-group">
                 <button type="button" id="dashboard-add-skill-btn" class="btn btn--primary">+ Add Skill</button>
-                <a href="#/practice" class="btn btn--secondary">Log Progress</a>
+                <a href="#/practice" class="btn btn--outline">Log Progress</a>
               </div>
             </div>
 
             <div id="dashboard-content" class="stack-lg">
-              <!-- 1–5: Core KPI Summary Row -->
-              <div class="kpi-grid kpi-grid--five">
+              <!-- 1–5: Unified Telemetry Strip -->
+              <div class="kpi-grid kpi-grid--five kpi-strip">
                 <article class="kpi-card">
                   <span class="kpi-card__label">Total Skills</span>
                   <span id="kpi-total-skills" class="kpi-card__value">0</span>
@@ -587,7 +814,7 @@
                 </article>
               </div>
 
-              <!-- 6–7: Charts Row -->
+              <!-- 6–7: Analytics Section (Balanced Two-Column) -->
               <div class="grid-2">
                 <!-- 6. Weekly Learning Activity Chart -->
                 <article class="card">
@@ -598,7 +825,7 @@
                         Daily study duration over the last 7 days
                       </p>
                     </div>
-                    <span id="dashboard-weekly-total-label" class="badge badge--sage">
+                    <span id="dashboard-weekly-total-label" class="badge badge--primary">
                       0.0 hrs this week
                     </span>
                   </div>
@@ -630,7 +857,7 @@
                   <article class="card">
                     <div class="card__header">
                       <div>
-                        <h3 class="card__title">Recent Learning Activities</h3>
+                        <h3 class="card__title">Recent Learning Activity</h3>
                         <p class="card__subtitle">Latest daily progress records</p>
                       </div>
                       <a href="#/practice" class="btn btn--ghost btn--sm">View all</a>
@@ -645,6 +872,41 @@
                     </ul>
                   </article>
 
+                  <!-- Current Learning Plans + Recent Skill Updates -->
+                  <div class="grid-2">
+                    <article class="card">
+                      <div class="card__header">
+                        <div>
+                          <h3 class="card__title">Current Learning Plans</h3>
+                          <p class="card__subtitle">Active 12-week roadmaps</p>
+                        </div>
+                        <a href="#/planner" class="btn btn--ghost btn--sm">Planner</a>
+                      </div>
+                      <ul id="dashboard-active-plans-list" class="item-list">
+                        <li class="item-list__row">
+                          <div class="table-cell-sub">No learning plans created yet.</div>
+                        </li>
+                      </ul>
+                    </article>
+
+                    <article class="card">
+                      <div class="card__header">
+                        <div>
+                          <h3 class="card__title">Recent Skill Updates</h3>
+                          <p class="card__subtitle">Latest proficiency &amp; progress</p>
+                        </div>
+                        <a href="#/skills" class="btn btn--ghost btn--sm">All skills</a>
+                      </div>
+                      <ul id="dashboard-recent-skills-list" class="item-list">
+                        <li class="item-list__row">
+                          <div class="table-cell-sub">No skills tracked yet.</div>
+                        </li>
+                      </ul>
+                    </article>
+                  </div>
+                </div>
+
+                <div class="stack-lg">
                   <!-- Weekly Focus Goal -->
                   <article class="card card--secondary">
                     <div class="card__header">
@@ -671,25 +933,25 @@
                       </div>
                     </div>
                   </article>
-                </div>
 
-                <!-- 9. Upcoming Deadlines -->
-                <article class="card card--highlight">
-                  <div class="card__header">
-                    <div>
-                      <h3 class="card__title">Upcoming Deadlines</h3>
-                      <p class="card__subtitle">
-                        Pending tasks across all active plans
-                      </p>
+                  <!-- 9. Upcoming Tasks & Deadlines -->
+                  <article class="card card--highlight">
+                    <div class="card__header">
+                      <div>
+                        <h3 class="card__title">Upcoming Tasks</h3>
+                        <p class="card__subtitle">
+                          Pending tasks across all active plans
+                        </p>
+                      </div>
+                      <a href="#/planner" class="btn btn--ghost btn--sm">Open planner</a>
                     </div>
-                    <a href="#/planner" class="btn btn--ghost btn--sm">Open planner</a>
-                  </div>
 
-                  <p id="dashboard-upcoming-empty" class="table-cell-sub">
-                    No pending deadlines right now.
-                  </p>
-                  <div id="dashboard-upcoming-deadlines"></div>
-                </article>
+                    <p id="dashboard-upcoming-empty" class="table-cell-sub">
+                      No pending deadlines right now.
+                    </p>
+                    <div id="dashboard-upcoming-deadlines"></div>
+                  </article>
+                </div>
               </div>
 
               <!-- 10. Overall 12-Week Learning Timeline -->
@@ -713,6 +975,7 @@
           <section class="view-panel" data-view="/skills" hidden aria-labelledby="skills-heading">
             <div class="page-header">
               <div>
+                <div class="page-header__eyebrow">Curriculum &amp; Mastery</div>
                 <h2 id="skills-heading" class="page-header__title">
                   My Skills
                 </h2>
@@ -726,8 +989,8 @@
             </div>
 
             <div class="stack-lg">
-              <!-- Search & Filter Bar -->
-              <article class="card">
+              <!-- Clean Horizontal Filtering Toolbar -->
+              <div class="filter-strip">
                 <div class="filter-grid">
                   <div class="form-group">
                     <label for="skills-search-input" class="form-label">Search skills</label>
@@ -755,7 +1018,7 @@
                   </div>
 
                   <div class="form-group">
-                    <label for="skills-status-filter" class="form-label">Status</label>
+                    <label for="skills-status-filter" class="form-label">Learning status</label>
                     <select id="skills-status-filter" class="select">
                       <option value="all">All Statuses</option>
                       <option value="not_started">Not Started</option>
@@ -766,7 +1029,7 @@
                   </div>
 
                   <div class="form-group">
-                    <label for="skills-level-filter" class="form-label">Current Level</label>
+                    <label for="skills-level-filter" class="form-label">Proficiency level</label>
                     <select id="skills-level-filter" class="select">
                       <option value="all">All Levels</option>
                       <option value="Beginner">Beginner</option>
@@ -777,7 +1040,7 @@
                     </select>
                   </div>
                 </div>
-              </article>
+              </div>
 
               <div id="skills-alert" class="alert" role="alert" hidden></div>
 
@@ -866,7 +1129,7 @@
                 <div class="btn-group">
                   <h2 id="detail-skill-name" class="page-header__title">Skill Detail</h2>
                   <span id="detail-skill-category" class="badge badge--cream">Category</span>
-                  <span id="detail-skill-status" class="badge badge--sage">In Progress</span>
+                  <span id="detail-skill-status" class="badge badge--primary">In Progress</span>
                 </div>
               </div>
 
@@ -1008,6 +1271,7 @@
           <section class="view-panel" data-view="/planner" hidden aria-labelledby="planner-heading">
             <div class="page-header">
               <div>
+                <div class="page-header__eyebrow">Structured Curriculum</div>
                 <h2 id="planner-heading" class="page-header__title">
                   12-Week Learning Planner
                 </h2>
@@ -1019,7 +1283,7 @@
 
             <div class="stack-lg">
               <!-- Skill Selector Toolbar -->
-              <article class="card">
+              <div class="filter-strip">
                 <div class="planner-toolbar">
                   <div class="form-group planner-toolbar__select">
                     <label for="planner-skill-select" class="form-label">
@@ -1035,7 +1299,7 @@
                     <a href="#/skills" class="btn btn--outline">Manage Skills</a>
                   </div>
                 </div>
-              </article>
+              </div>
 
               <div id="planner-alert" class="alert" role="alert" hidden></div>
 
@@ -1143,7 +1407,7 @@
                       </p>
                     </div>
                     <div class="btn-group">
-                      <span id="planner-overall-counts" class="badge badge--sage">
+                      <span id="planner-overall-counts" class="badge badge--primary">
                         0 / 0 Tasks Completed
                       </span>
                       <button type="button" id="planner-edit-plan-btn" class="btn btn--outline btn--sm">
@@ -1448,6 +1712,7 @@
           <section class="view-panel" data-view="/practice" hidden aria-labelledby="practice-heading">
             <div class="page-header">
               <div>
+                <div class="page-header__eyebrow">Study Journal</div>
                 <h2 id="practice-heading" class="page-header__title">
                   Daily Learning Progress
                 </h2>
@@ -1455,11 +1720,16 @@
                   Log daily study sessions, difficulties, resources, evidence links, and update task completion.
                 </p>
               </div>
-              <a href="#/planner" class="btn btn--outline">Open 12-Week Planner</a>
+              <div class="btn-group">
+                <button type="button" id="daily-scroll-to-form-btn" class="btn btn--primary">
+                  + Log Learning Session
+                </button>
+                <a href="#/planner" class="btn btn--outline">Open 12-Week Planner</a>
+              </div>
             </div>
 
-            <!-- Summary KPI Row -->
-            <div class="kpi-grid">
+            <!-- Summary KPI Strip -->
+            <div class="kpi-grid kpi-strip">
               <article class="kpi-card">
                 <span class="kpi-card__label">Total Sessions</span>
                 <span id="daily-kpi-count" class="kpi-card__value">0</span>
@@ -1801,6 +2071,7 @@
           <section class="view-panel" data-view="/analytics" hidden aria-labelledby="analytics-heading">
             <div class="page-header">
               <div>
+                <div class="page-header__eyebrow">Performance &amp; Insights</div>
                 <h2 id="analytics-heading" class="page-header__title">
                   Learning History &amp; Analytics
                 </h2>
@@ -1813,7 +2084,7 @@
 
             <div class="stack-lg">
               <!-- Performance KPI Strip -->
-              <div class="kpi-grid kpi-grid--five">
+              <div class="kpi-grid kpi-grid--five kpi-strip">
                 <article class="kpi-card">
                   <span class="kpi-card__label">Total Learning Hours</span>
                   <span id="analytics-total-hours" class="kpi-card__value">0.0 hrs</span>
@@ -1926,7 +2197,7 @@
                       Daily study cadence calculated from logged sessions
                     </p>
                   </div>
-                  <span id="analytics-longest-streak" class="badge badge--sage">
+                  <span id="analytics-longest-streak" class="badge badge--primary">
                     Best streak: 0 days
                   </span>
                 </div>
@@ -2051,6 +2322,7 @@
           <section class="view-panel" data-view="/profile" hidden aria-labelledby="profile-heading">
             <div class="page-header">
               <div>
+                <div class="page-header__eyebrow">Account &amp; Milestones</div>
                 <h2 id="profile-heading" class="page-header__title">
                   Learner Profile
                 </h2>
@@ -2064,37 +2336,77 @@
             </div>
 
             <div class="profile-grid">
-              <!-- Profile Overview Card -->
-              <article class="card card--secondary">
-                <div class="profile-summary">
-                  <div id="profile-avatar" class="profile-avatar-lg" aria-hidden="true">
-                    IL
-                  </div>
-                  <div>
-                    <h3 id="profile-display-name" class="card__title">Learner</h3>
-                    <p id="profile-display-email" class="card__subtitle">
-                      user@example.com
-                    </p>
-                  </div>
+              <!-- Profile Overview, Stats, Current Skills & Achievements -->
+              <div class="stack-lg">
+                <article class="card card--secondary">
+                  <div class="profile-summary">
+                    <div class="profile-identity">
+                      <div id="profile-avatar" class="profile-avatar-lg" aria-hidden="true">
+                        IL
+                      </div>
+                      <div>
+                        <h3 id="profile-display-name" class="card__title">Learner</h3>
+                        <p id="profile-display-email" class="card__subtitle">
+                          user@example.com
+                        </p>
+                      </div>
+                    </div>
 
-                  <div class="profile-meta-list">
-                    <div class="profile-meta-item">
-                      <span class="profile-meta-label">Account status</span>
-                      <span class="badge badge--sage">Authenticated</span>
-                    </div>
-                    <div class="profile-meta-item">
-                      <span class="profile-meta-label">Weekly target</span>
-                      <span id="profile-goal-summary" class="profile-meta-value">
-                        5.0 hrs / week
-                      </span>
-                    </div>
-                    <div class="profile-meta-item">
-                      <span class="profile-meta-label">Last updated</span>
-                      <span id="profile-updated-at" class="profile-meta-value">—</span>
+                    <div class="profile-meta-list">
+                      <div class="profile-meta-item">
+                        <span class="profile-meta-label">Account status</span>
+                        <span class="badge badge--primary">Authenticated</span>
+                      </div>
+                      <div class="profile-meta-item">
+                        <span class="profile-meta-label">Weekly target</span>
+                        <span id="profile-goal-summary" class="profile-meta-value">
+                          5.0 hrs / week
+                        </span>
+                      </div>
+                      <div class="profile-meta-item">
+                        <span class="profile-meta-label">Last updated</span>
+                        <span id="profile-updated-at" class="profile-meta-value">—</span>
+                      </div>
+                      <div class="profile-meta-item">
+                        <span class="profile-meta-label">Total hours logged</span>
+                        <span id="profile-stat-hours" class="profile-meta-value">0.0 hrs</span>
+                      </div>
+                      <div class="profile-meta-item">
+                        <span class="profile-meta-label">Completed tasks</span>
+                        <span id="profile-stat-tasks" class="profile-meta-value">0</span>
+                      </div>
                     </div>
                   </div>
-                </div>
-              </article>
+                </article>
+
+                <article class="card">
+                  <div class="card__header">
+                    <div>
+                      <h3 class="card__title">Current Skills</h3>
+                      <p class="card__subtitle">Active skills in your workspace</p>
+                    </div>
+                    <a href="#/skills" class="btn btn--ghost btn--sm">Manage</a>
+                  </div>
+                  <div id="profile-skills-list" class="chip-list">
+                    <span class="table-cell-sub">No skills added yet.</span>
+                  </div>
+                </article>
+
+                <article class="card">
+                  <div class="card__header">
+                    <div>
+                      <h3 class="card__title">Learning Achievements</h3>
+                      <p class="card__subtitle">Earned from saved database milestones</p>
+                    </div>
+                    <span id="profile-achievements-badge" class="badge badge--gold">0 / 5</span>
+                  </div>
+                  <ul id="profile-achievements-list" class="item-list">
+                    <li class="item-list__row">
+                      <span class="table-cell-sub">Complete learning milestones to unlock achievements.</span>
+                    </li>
+                  </ul>
+                </article>
+              </div>
 
               <!-- Editable Profile Form -->
               <article class="card card--highlight">
@@ -2193,7 +2505,7 @@
 
         <footer class="app-footer">
           <span>Skill Tracker &middot; Individual Skill Learning Tracker</span>
-          <span>DM Sans &middot; Sage &amp; Warm Cream UI System</span>
+          <span>DM Sans &amp; Newsreader &middot; Warm Brown, Muted Gold &amp; Ivory UI</span>
         </footer>
       </div>
     </div>
@@ -2247,6 +2559,8 @@
             </div>
           </div>
 
+          <div class="modal-section-label">Skill Identity</div>
+
           <div class="grid-2">
             <div class="form-group">
               <label for="skill-name-input" class="form-label">Skill name</label>
@@ -2275,6 +2589,8 @@
               <span id="skill-category-error" class="field-error" hidden></span>
             </div>
           </div>
+
+          <div class="modal-section-label">Proficiency &amp; Timeline</div>
 
           <div class="grid-2">
             <div class="form-group">
@@ -2331,6 +2647,8 @@
               <span id="skill-target-date-error" class="field-error" hidden></span>
             </div>
           </div>
+
+          <div class="modal-section-label">Status &amp; Objective</div>
 
           <div class="grid-2">
             <div class="form-group">
@@ -2671,6 +2989,1160 @@
             Close
           </button>
         </div>
+      </div>
+    </div>
+
+    <!-- ====================================================================
+         SUPER ADMIN DASHBOARD SHELL (Visible only when role === 'super_admin')
+         ==================================================================== -->
+    <div id="admin-shell" class="app-layout" hidden>
+      <div id="admin-sidebar-backdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+      <aside id="admin-sidebar" class="sidebar" aria-label="Super Admin sidebar">
+        <div class="sidebar__header">
+          <a href="#/admin" class="brand">
+            <img
+              src="./assets/icons/favicon.svg"
+              alt=""
+              class="brand__logo"
+              width="32"
+              height="32"
+            />
+            <div>
+              <div class="brand__name">Skill Tracker</div>
+              <div class="brand__tag">Super Admin Console</div>
+            </div>
+          </a>
+          <button
+            type="button"
+            class="btn btn--ghost btn--icon sidebar-mobile-toggle"
+            data-drawer-close="#admin-sidebar"
+            data-drawer-backdrop="#admin-sidebar-backdrop"
+            aria-label="Close navigation menu"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 6 6 18" />
+              <path d="m6 6 12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <nav class="sidebar__nav" aria-label="Super Admin navigation">
+          <div class="sidebar__section">
+            <div class="nav-section-label">Administration</div>
+
+            <a href="#/admin" class="nav-item admin-nav-item is-active" data-admin-route="/admin">
+              <svg class="nav-item__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="3" width="7" height="9" rx="1" />
+                <rect x="14" y="3" width="7" height="5" rx="1" />
+                <rect x="14" y="12" width="7" height="9" rx="1" />
+                <rect x="3" y="16" width="7" height="5" rx="1" />
+              </svg>
+              <span>Overview &amp; Timeline</span>
+            </a>
+            <a href="#/admin/users" class="nav-item admin-nav-item" data-admin-route="/admin/users">
+              <svg class="nav-item__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                <circle cx="9" cy="7" r="4" />
+                <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+              </svg>
+              <span>Registered Users</span>
+            </a>
+            <a href="#/admin/logins" class="nav-item admin-nav-item" data-admin-route="/admin/logins">
+              <svg class="nav-item__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="11" width="18" height="11" rx="2" />
+                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+              </svg>
+              <span>Login &amp; Prof Access</span>
+            </a>
+            <a href="#/admin/monitoring" class="nav-item admin-nav-item" data-admin-route="/admin/monitoring">
+              <svg class="nav-item__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
+              </svg>
+              <span>Learner Activity</span>
+            </a>
+            <a href="#/admin/weekly" class="nav-item admin-nav-item" data-admin-route="/admin/weekly">
+              <svg class="nav-item__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="18" y1="20" x2="18" y2="10" />
+                <line x1="12" y1="20" x2="12" y2="4" />
+                <line x1="6" y1="20" x2="6" y2="14" />
+              </svg>
+              <span>Weekly &amp; Monthly</span>
+            </a>
+            <a href="#/admin/daily" class="nav-item admin-nav-item" data-admin-route="/admin/daily">
+              <svg class="nav-item__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" />
+                <polyline points="12 7 12 12 15 14" />
+              </svg>
+              <span>Daily Progress Updates</span>
+            </a>
+            <button
+              id="admin-nav-logout-btn"
+              type="button"
+              class="nav-item nav-item--button"
+            >
+              <svg class="nav-item__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                <polyline points="16 17 21 12 16 7" />
+                <line x1="21" y1="12" x2="9" y2="12" />
+              </svg>
+              <span>Logout</span>
+            </button>
+          </div>
+        </nav>
+
+        <div class="sidebar__footer">
+          <div class="workspace-user-row">
+            <div class="workspace-user">
+              <div class="workspace-user__avatar" aria-hidden="true">SA</div>
+              <div>
+                <div id="admin-user-name" class="workspace-user__name">Super Admin</div>
+                <div class="workspace-user__role">Application Owner</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <div class="app-content">
+        <header class="topbar">
+          <div class="topbar__left">
+            <button
+              type="button"
+              class="btn btn--outline btn--icon sidebar-mobile-toggle"
+              data-drawer-toggle="#admin-sidebar"
+              data-drawer-backdrop="#admin-sidebar-backdrop"
+              aria-label="Open navigation menu"
+              aria-expanded="false"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="4" y1="6" x2="20" y2="6" />
+                <line x1="4" y1="12" x2="20" y2="12" />
+                <line x1="4" y1="18" x2="20" y2="18" />
+              </svg>
+            </button>
+            <div class="topbar__title-group">
+              <div class="topbar__breadcrumb">Administration / Super Admin</div>
+              <h1 id="admin-page-title" class="topbar__title">Super Admin Overview</h1>
+              <p id="admin-page-subtitle" class="topbar__subtitle">
+                Platform-wide users, login audit logs, and learning oversight.
+              </p>
+            </div>
+          </div>
+          <div class="topbar__right topbar__right--badges">
+            <span id="admin-realtime-badge" class="badge badge--neutral">Realtime: Connecting...</span>
+            <button id="admin-refresh-btn" type="button" class="btn btn--outline btn--sm">Refresh</button>
+          </div>
+        </header>
+
+        <main class="main-content">
+          <div id="admin-alert" class="alert" role="alert" hidden></div>
+
+          <div id="admin-loading-banner" class="admin-loading-banner" hidden aria-live="polite">
+            <span class="spinner" aria-hidden="true"></span>
+            <span>Loading Super Admin telemetry and audit records...</span>
+          </div>
+
+          <div id="admin-error-panel" class="admin-error-panel" role="alert" hidden>
+            <div class="admin-error-panel__body">
+              <div class="admin-error-panel__title">Administrative data could not be loaded</div>
+              <p id="admin-error-text" class="admin-error-panel__text">
+                Unable to load Super Admin dashboard data.
+              </p>
+            </div>
+            <button id="admin-retry-btn" type="button" class="btn btn--primary btn--sm">
+              Retry
+            </button>
+          </div>
+
+          <!-- Admin View 1: Overview & Activity Timeline -->
+          <section class="admin-view-panel stack-lg" data-admin-view="/admin">
+            <div class="kpi-grid kpi-grid--four kpi-strip">
+              <article class="kpi-card">
+                <span class="kpi-card__label">Total Registered Users</span>
+                <span id="admin-kpi-learners" class="kpi-card__value">0</span>
+                <span id="admin-kpi-users-meta" class="kpi-card__meta">0 learners</span>
+              </article>
+              <article class="kpi-card">
+                <span class="kpi-card__label">Successful Logins</span>
+                <span id="admin-kpi-logins" class="kpi-card__value">0</span>
+                <span class="kpi-card__meta">Recorded sign-ins</span>
+              </article>
+              <article class="kpi-card">
+                <span class="kpi-card__label">Professor Access Sessions</span>
+                <span id="admin-kpi-professors" class="kpi-card__value">0</span>
+                <span class="kpi-card__meta">Shared-code sessions (unverified labels)</span>
+              </article>
+              <article class="kpi-card">
+                <span class="kpi-card__label">Total Learning Plans</span>
+                <span id="admin-kpi-plans" class="kpi-card__value">0</span>
+                <span class="kpi-card__meta">12-week roadmaps</span>
+              </article>
+              <article class="kpi-card">
+                <span class="kpi-card__label">Total Completed Tasks</span>
+                <span id="admin-kpi-tasks" class="kpi-card__value">0</span>
+                <span id="admin-kpi-tasks-meta" class="kpi-card__meta">of 0 total tasks</span>
+              </article>
+              <article class="kpi-card">
+                <span class="kpi-card__label">Total Learning Hours</span>
+                <span id="admin-kpi-hours" class="kpi-card__value">0.0 hrs</span>
+                <span class="kpi-card__meta">Saved daily study logs</span>
+              </article>
+              <article class="kpi-card kpi-card--accent">
+                <span class="kpi-card__label">Overall Learning Progress</span>
+                <span id="admin-kpi-progress" class="kpi-card__value">0%</span>
+                <span class="kpi-card__meta">Completed / total tasks</span>
+              </article>
+            </div>
+
+            <!-- Platform Overview Charts -->
+            <div class="grid-2">
+              <article class="card">
+                <div class="card__header">
+                  <div>
+                    <h2 class="card__title">Platform Weekly Learning Hours</h2>
+                    <p class="card__subtitle">Aggregated study hours logged across the last 8 weeks</p>
+                  </div>
+                </div>
+                <div id="admin-chart-weekly" class="chart-container"></div>
+              </article>
+
+              <article class="card">
+                <div class="card__header">
+                  <div>
+                    <h2 class="card__title">Overall Task Progress</h2>
+                    <p class="card__subtitle">Completed, in-progress, and not-started tasks across learners</p>
+                  </div>
+                </div>
+                <div class="donut-layout">
+                  <div id="admin-chart-progress"></div>
+                  <div id="admin-chart-progress-legend" class="donut-legend"></div>
+                </div>
+              </article>
+            </div>
+
+            <!-- Interactive Chronological Activity Timeline -->
+            <article class="card">
+              <div class="card__header">
+                <div>
+                  <h2 class="card__title">Chronological Activity Timeline</h2>
+                  <p class="card__subtitle">Filter authentication and learning events by date, event type, or user</p>
+                </div>
+                <button id="admin-timeline-clear-btn" type="button" class="btn btn--ghost btn--sm" hidden>
+                  Clear filters
+                </button>
+              </div>
+
+              <div class="daily-log-filters">
+                <div class="form-group">
+                  <label for="admin-timeline-date" class="form-label">Date</label>
+                  <input id="admin-timeline-date" type="date" class="input" />
+                </div>
+                <div class="form-group">
+                  <label for="admin-timeline-event" class="form-label">Event Type</label>
+                  <select id="admin-timeline-event" class="select">
+                    <option value="all">All Event Types</option>
+                    <option value="auth.register">User Registered</option>
+                    <option value="auth.login.success">Successful Login</option>
+                    <option value="auth.login.failed">Failed Login Attempt</option>
+                    <option value="auth.logout">Logout</option>
+                    <option value="skill.created">Skill Created</option>
+                    <option value="skill.updated">Skill Updated</option>
+                    <option value="skill.deleted">Skill Deleted</option>
+                    <option value="plan.created">Learning Plan Created</option>
+                    <option value="week.updated">Week Objectives/Topics Updated</option>
+                    <option value="task.created">Task Created</option>
+                    <option value="task.completed">Task Completed</option>
+                    <option value="task.updated">Task Updated</option>
+                    <option value="daily_log.created">Daily Session Recorded</option>
+                    <option value="daily_log.duration_updated">Learning Hours Updated</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="admin-timeline-user" class="form-label">User</label>
+                  <select id="admin-timeline-user" class="select">
+                    <option value="all">All Users</option>
+                  </select>
+                </div>
+              </div>
+
+              <div id="admin-timeline-empty" class="empty-state" hidden>
+                <h3 class="empty-state__title">No matching audit events</h3>
+                <p class="empty-state__text">Adjust filters or wait for new activity.</p>
+              </div>
+              <ul id="admin-timeline-list" class="item-list"></ul>
+            </article>
+          </section>
+
+          <!-- Admin View 2: User Activity -->
+          <section class="admin-view-panel stack-lg" data-admin-view="/admin/users" hidden>
+            <article class="card card--secondary">
+              <div class="card__header">
+                <div>
+                  <h2 class="card__title">Designated Professor Monitoring Target</h2>
+                  <p class="card__subtitle">Choose which learner account Professors monitor in read-only mode</p>
+                </div>
+              </div>
+              <div class="planner-toolbar">
+                <div class="form-group planner-toolbar__select">
+                  <label for="admin-monitored-learner-select" class="form-label">Monitored Learner</label>
+                  <select id="admin-monitored-learner-select" class="select"></select>
+                </div>
+                <button id="admin-save-monitored-btn" type="button" class="btn btn--primary">
+                  Save Monitoring Target
+                </button>
+              </div>
+            </article>
+
+            <article class="card">
+              <div class="card__header">
+                <div>
+                  <h2 class="card__title">User Activity Directory</h2>
+                  <p class="card__subtitle">All registered users, roles, registration dates, last login, and status</p>
+                </div>
+              </div>
+              <div class="daily-log-filters">
+                <div class="form-group">
+                  <label for="admin-users-search" class="form-label">Search users</label>
+                  <input id="admin-users-search" type="search" class="input" placeholder="Search by name or email..." />
+                </div>
+                <div class="form-group">
+                  <label for="admin-users-role-filter" class="form-label">Filter by role</label>
+                  <select id="admin-users-role-filter" class="select">
+                    <option value="all">All Roles</option>
+                    <option value="learner">Learner</option>
+                    <option value="professor">Professor</option>
+                    <option value="super_admin">Super Admin</option>
+                  </select>
+                </div>
+              </div>
+              <div class="table-wrapper">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>User Name</th>
+                      <th>Email</th>
+                      <th>Role</th>
+                      <th>Registered</th>
+                      <th>Last Login</th>
+                      <th>Status</th>
+                      <th>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody id="admin-users-tbody"></tbody>
+                </table>
+              </div>
+            </article>
+          </section>
+
+          <!-- Admin View 3: Login History & Professor Access History -->
+          <section class="admin-view-panel stack-lg" data-admin-view="/admin/logins" hidden>
+            <article class="card">
+              <div class="card__header">
+                <div>
+                  <h2 class="card__title">Professor Access History</h2>
+                  <p class="card__subtitle">
+                    Shared-code professor sessions. Entered email/address entries are unverified display labels, not verified professor identities.
+                  </p>
+                </div>
+                <span class="badge badge--gold">Unverified Display Labels</span>
+              </div>
+              <div class="table-wrapper">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Entered Email / Address</th>
+                      <th>Identity Status</th>
+                      <th>Access Date</th>
+                      <th>Access Time</th>
+                      <th>Session Duration</th>
+                      <th>Session Status</th>
+                    </tr>
+                  </thead>
+                  <tbody id="admin-prof-access-tbody"></tbody>
+                </table>
+              </div>
+            </article>
+
+            <article class="card">
+              <div class="card__header">
+                <div>
+                  <h2 class="card__title">Login History</h2>
+                  <p class="card__subtitle">All login events across learners, professors, and Super Admin with session status</p>
+                </div>
+              </div>
+              <div class="daily-log-filters">
+                <div class="form-group">
+                  <label for="admin-logins-search" class="form-label">Search logins</label>
+                  <input id="admin-logins-search" type="search" class="input" placeholder="Search by display name or email..." />
+                </div>
+                <div class="form-group">
+                  <label for="admin-logins-role-filter" class="form-label">Filter by role</label>
+                  <select id="admin-logins-role-filter" class="select">
+                    <option value="all">All Roles</option>
+                    <option value="learner">Learner</option>
+                    <option value="professor">Professor</option>
+                    <option value="super_admin">Super Admin</option>
+                  </select>
+                </div>
+              </div>
+              <div class="table-wrapper">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Identity / Display Name</th>
+                      <th>User Role</th>
+                      <th>Login Date</th>
+                      <th>Login Time</th>
+                      <th>Logout Time</th>
+                      <th>Session Status</th>
+                    </tr>
+                  </thead>
+                  <tbody id="admin-logins-tbody"></tbody>
+                </table>
+              </div>
+            </article>
+          </section>
+
+          <!-- Admin View 4: Learner Activity, Learning Plans, Weekly Goals & Task Completions -->
+          <section class="admin-view-panel stack-lg" data-admin-view="/admin/monitoring" hidden>
+            <div class="filter-strip">
+              <div class="planner-toolbar">
+                <div class="form-group planner-toolbar__select">
+                  <label for="admin-monitoring-learner-select" class="form-label">Select Learner to Inspect</label>
+                  <select id="admin-monitoring-learner-select" class="select"></select>
+                </div>
+              </div>
+            </div>
+
+            <div class="kpi-grid kpi-grid--four kpi-strip">
+              <article class="kpi-card">
+                <span class="kpi-card__label">Skills Created</span>
+                <span id="admin-mon-skills" class="kpi-card__value">0</span>
+              </article>
+              <article class="kpi-card">
+                <span class="kpi-card__label">Learning Plans Created</span>
+                <span id="admin-mon-plans" class="kpi-card__value">0</span>
+              </article>
+              <article class="kpi-card">
+                <span class="kpi-card__label">Weekly Goals Added</span>
+                <span id="admin-mon-weeks" class="kpi-card__value">0</span>
+              </article>
+              <article class="kpi-card">
+                <span class="kpi-card__label">Completed / Pending Weeks</span>
+                <span id="admin-mon-week-split" class="kpi-card__value">0 / 0</span>
+              </article>
+              <article class="kpi-card">
+                <span class="kpi-card__label">Total Tasks</span>
+                <span id="admin-mon-tasks-total" class="kpi-card__value">0</span>
+              </article>
+              <article class="kpi-card">
+                <span class="kpi-card__label">Tasks Completed / Pending</span>
+                <span id="admin-mon-tasks-split" class="kpi-card__value">0 / 0</span>
+              </article>
+              <article class="kpi-card">
+                <span class="kpi-card__label">Daily Sessions &amp; Duration</span>
+                <span id="admin-mon-daily" class="kpi-card__value">0 · 0.0h</span>
+              </article>
+              <article class="kpi-card kpi-card--accent">
+                <span class="kpi-card__label">Overall Progress</span>
+                <span id="admin-mon-progress" class="kpi-card__value">0%</span>
+              </article>
+            </div>
+
+            <article class="card">
+              <div class="card__header">
+                <div>
+                  <h2 class="card__title">Skills Created</h2>
+                  <p class="card__subtitle">Skills, proficiency targets, and completion</p>
+                </div>
+              </div>
+              <div class="table-wrapper">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Skill</th>
+                      <th>Category</th>
+                      <th>Current → Target</th>
+                      <th>Status</th>
+                      <th>Progress</th>
+                    </tr>
+                  </thead>
+                  <tbody id="admin-mon-skills-tbody"></tbody>
+                </table>
+              </div>
+            </article>
+
+            <article class="card">
+              <div class="card__header">
+                <div>
+                  <h2 class="card__title">Learning Plan Creation History</h2>
+                  <p class="card__subtitle">All 12-week learning plans created with start/target dates and progress</p>
+                </div>
+              </div>
+              <div class="table-wrapper">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Plan Title</th>
+                      <th>Related Skill</th>
+                      <th>Created Date</th>
+                      <th>Start Date</th>
+                      <th>Target Date</th>
+                      <th>Progress</th>
+                    </tr>
+                  </thead>
+                  <tbody id="admin-mon-plans-tbody"></tbody>
+                </table>
+              </div>
+            </article>
+
+            <article class="card">
+              <div class="card__header">
+                <div>
+                  <h2 class="card__title">Weekly Goals Added</h2>
+                  <p class="card__subtitle">Weekly objectives and study topics added by the learner</p>
+                </div>
+              </div>
+              <div class="table-wrapper">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Week</th>
+                      <th>Weekly Goal / Objective</th>
+                      <th>Topics</th>
+                      <th>Updated</th>
+                    </tr>
+                  </thead>
+                  <tbody id="admin-mon-goals-tbody"></tbody>
+                </table>
+              </div>
+            </article>
+
+            <article class="card">
+              <div class="card__header">
+                <div>
+                  <h2 class="card__title">Task Completion History</h2>
+                  <p class="card__subtitle">Completed learning tasks with skill, week number, and completion date</p>
+                </div>
+              </div>
+              <div class="table-wrapper">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Task Name</th>
+                      <th>Related Skill</th>
+                      <th>Week</th>
+                      <th>Completion Date</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody id="admin-mon-completed-tasks-tbody"></tbody>
+                </table>
+              </div>
+            </article>
+          </section>
+
+          <!-- Admin View 5: Weekly & Monthly Reports -->
+          <section class="admin-view-panel stack-lg" data-admin-view="/admin/weekly" hidden>
+            <article class="card">
+              <div class="card__header">
+                <div>
+                  <h2 class="card__title">Weekly Learning Report</h2>
+                  <p class="card__subtitle">Learning hours, completed tasks, learning sessions, and weekly progress across all saved records</p>
+                </div>
+              </div>
+              <div class="table-wrapper">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Week</th>
+                      <th>Learning Objectives</th>
+                      <th>Learning Hours</th>
+                      <th>Completed Tasks</th>
+                      <th>Pending Tasks</th>
+                      <th>Sessions</th>
+                      <th>Weekly Progress</th>
+                    </tr>
+                  </thead>
+                  <tbody id="admin-weekly-tbody"></tbody>
+                </table>
+              </div>
+            </article>
+
+            <article class="card">
+              <div class="card__header">
+                <div>
+                  <h2 class="card__title">Monthly Learning Report</h2>
+                  <p class="card__subtitle">Monthly learning hours, completed tasks, learning sessions, monthly progress, and overall learning progress</p>
+                </div>
+              </div>
+              <div class="table-wrapper">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Month</th>
+                      <th>Learning Hours</th>
+                      <th>Completed Tasks</th>
+                      <th>Learning Sessions</th>
+                      <th>Monthly Progress</th>
+                      <th>Overall Progress</th>
+                    </tr>
+                  </thead>
+                  <tbody id="admin-monthly-tbody"></tbody>
+                </table>
+              </div>
+            </article>
+          </section>
+
+          <!-- Admin View 6: Daily Reports -->
+          <section class="admin-view-panel stack-lg" data-admin-view="/admin/daily" hidden>
+            <article class="card">
+              <div class="card__header">
+                <div>
+                  <h2 class="card__title">Daily Learning Reports</h2>
+                  <p class="card__subtitle">Chronological daily records across the monitored learner</p>
+                </div>
+              </div>
+              <div id="admin-daily-list" class="log-list"></div>
+            </article>
+          </section>
+        </main>
+      </div>
+    </div>
+
+    <!-- ====================================================================
+         PROFESSOR READ-ONLY MONITORING SHELL (Visible only when role === 'professor')
+         ==================================================================== -->
+    <div id="professor-shell" class="app-layout" hidden>
+      <div id="prof-sidebar-backdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+      <aside id="prof-sidebar" class="sidebar" aria-label="Professor Monitor sidebar">
+        <div class="sidebar__header">
+          <a href="#/professor" class="brand">
+            <img
+              src="./assets/icons/favicon.svg"
+              alt=""
+              class="brand__logo"
+              width="32"
+              height="32"
+            />
+            <div>
+              <div class="brand__name">Skill Tracker</div>
+              <div class="brand__tag">Professor Monitor</div>
+            </div>
+          </a>
+          <button
+            type="button"
+            class="btn btn--ghost btn--icon sidebar-mobile-toggle"
+            data-drawer-close="#prof-sidebar"
+            data-drawer-backdrop="#prof-sidebar-backdrop"
+            aria-label="Close navigation menu"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 6 6 18" />
+              <path d="m6 6 12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <nav class="sidebar__nav" aria-label="Professor navigation">
+          <div class="sidebar__section">
+            <div class="nav-section-label">Monitoring (Read-Only)</div>
+
+            <a href="#/professor" class="nav-item prof-nav-item is-active" data-prof-route="/professor">
+              <svg class="nav-item__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="3" width="7" height="9" rx="1" />
+                <rect x="14" y="3" width="7" height="5" rx="1" />
+                <rect x="14" y="12" width="7" height="9" rx="1" />
+                <rect x="3" y="16" width="7" height="5" rx="1" />
+              </svg>
+              <span>Overview &amp; Skills</span>
+            </a>
+            <a href="#/professor/plans" class="nav-item prof-nav-item" data-prof-route="/professor/plans">
+              <svg class="nav-item__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="4" width="18" height="18" rx="2" />
+                <line x1="16" y1="2" x2="16" y2="6" />
+                <line x1="8" y1="2" x2="8" y2="6" />
+                <line x1="3" y1="10" x2="21" y2="10" />
+              </svg>
+              <span>12-Week Plans</span>
+            </a>
+            <a href="#/professor/daily" class="nav-item prof-nav-item" data-prof-route="/professor/daily">
+              <svg class="nav-item__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" />
+                <polyline points="12 7 12 12 15 14" />
+              </svg>
+              <span>Daily Learning</span>
+            </a>
+            <a href="#/professor/weekly" class="nav-item prof-nav-item" data-prof-route="/professor/weekly">
+              <svg class="nav-item__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <polyline points="14 2 14 8 20 8" />
+              </svg>
+              <span>Weekly Reports</span>
+            </a>
+            <a href="#/professor/analytics" class="nav-item prof-nav-item" data-prof-route="/professor/analytics">
+              <svg class="nav-item__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="18" y1="20" x2="18" y2="10" />
+                <line x1="12" y1="20" x2="12" y2="4" />
+                <line x1="6" y1="20" x2="6" y2="14" />
+              </svg>
+              <span>Hours Analytics</span>
+            </a>
+            <button
+              id="prof-logout-btn"
+              type="button"
+              class="nav-item nav-item--button"
+            >
+              <svg class="nav-item__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                <polyline points="16 17 21 12 16 7" />
+                <line x1="21" y1="12" x2="9" y2="12" />
+              </svg>
+              <span>Logout</span>
+            </button>
+          </div>
+        </nav>
+
+        <div class="sidebar__footer">
+          <div class="workspace-user-row">
+            <div class="workspace-user">
+              <div id="prof-user-avatar" class="workspace-user__avatar" aria-hidden="true">PR</div>
+              <div>
+                <div id="prof-user-name" class="workspace-user__name">Professor</div>
+                <div id="prof-identity-note" class="workspace-user__role">Read-Only Session</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <div class="app-content">
+        <header class="topbar">
+          <div class="topbar__left">
+            <button
+              type="button"
+              class="btn btn--outline btn--icon sidebar-mobile-toggle"
+              data-drawer-toggle="#prof-sidebar"
+              data-drawer-backdrop="#prof-sidebar-backdrop"
+              aria-label="Open navigation menu"
+              aria-expanded="false"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="4" y1="6" x2="20" y2="6" />
+                <line x1="4" y1="12" x2="20" y2="12" />
+                <line x1="4" y1="18" x2="20" y2="18" />
+              </svg>
+            </button>
+            <div class="topbar__title-group">
+              <div class="topbar__breadcrumb">Faculty / Read-Only Monitor</div>
+              <h1 id="prof-page-title" class="topbar__title">Professor Monitoring Overview</h1>
+              <p id="prof-page-subtitle" class="topbar__subtitle">
+                Live read-only view of learner skills, 12-week plans, and daily study records.
+              </p>
+            </div>
+          </div>
+          <div class="topbar__right topbar__right--badges">
+            <span class="badge badge--cream">Read-Only Access</span>
+            <span id="prof-realtime-badge" class="badge badge--neutral">Realtime: Connecting...</span>
+          </div>
+        </header>
+
+        <main class="main-content">
+          <div id="prof-alert" class="alert" role="alert" hidden></div>
+
+          <!-- Prof View 1: Overview, Skill Monitoring & Recent Activities -->
+          <section class="prof-view-panel stack-lg" data-prof-view="/professor">
+            <div class="card card--secondary">
+              <div class="card__header">
+                <div>
+                  <h2 id="prof-learner-heading" class="card__title">Monitored Learner</h2>
+                  <p id="prof-learner-meta" class="card__subtitle">
+                    Synchronized live via Supabase Realtime
+                  </p>
+                </div>
+                <span id="prof-session-badge" class="badge badge--gold">Shared Access Session</span>
+              </div>
+            </div>
+
+            <!-- 10 Professor Overview KPIs -->
+            <div class="kpi-grid kpi-grid--five kpi-strip">
+              <article class="kpi-card">
+                <span class="kpi-card__label">Total Skills</span>
+                <span id="prof-kpi-skills" class="kpi-card__value">0</span>
+              </article>
+              <article class="kpi-card">
+                <span class="kpi-card__label">Learning Plans</span>
+                <span id="prof-kpi-plans" class="kpi-card__value">0</span>
+              </article>
+              <article class="kpi-card">
+                <span class="kpi-card__label">Total Weeks</span>
+                <span id="prof-kpi-weeks" class="kpi-card__value">0</span>
+              </article>
+              <article class="kpi-card">
+                <span class="kpi-card__label">Completed Weeks</span>
+                <span id="prof-kpi-completed-weeks" class="kpi-card__value">0</span>
+              </article>
+              <article class="kpi-card">
+                <span class="kpi-card__label">Pending Weeks</span>
+                <span id="prof-kpi-pending-weeks" class="kpi-card__value">0</span>
+              </article>
+              <article class="kpi-card">
+                <span class="kpi-card__label">Total Tasks</span>
+                <span id="prof-kpi-tasks" class="kpi-card__value">0</span>
+              </article>
+              <article class="kpi-card">
+                <span class="kpi-card__label">Completed Tasks</span>
+                <span id="prof-kpi-completed-tasks" class="kpi-card__value">0</span>
+              </article>
+              <article class="kpi-card">
+                <span class="kpi-card__label">Pending Tasks</span>
+                <span id="prof-kpi-pending-tasks" class="kpi-card__value">0</span>
+              </article>
+              <article class="kpi-card">
+                <span class="kpi-card__label">Learning Hours</span>
+                <span id="prof-kpi-hours" class="kpi-card__value">0.0 hrs</span>
+              </article>
+              <article class="kpi-card kpi-card--accent">
+                <span class="kpi-card__label">Overall Progress</span>
+                <span id="prof-kpi-progress" class="kpi-card__value">0%</span>
+              </article>
+            </div>
+
+            <!-- Skill Monitoring -->
+            <article class="card">
+              <div class="card__header">
+                <div>
+                  <h3 class="card__title">Skill Monitoring</h3>
+                  <p class="card__subtitle">Every tracked skill, proficiency target, status, and progress</p>
+                </div>
+                <div>
+                  <label for="prof-skill-filter" class="form-label" hidden>Filter by skill</label>
+                  <select id="prof-skill-filter" class="select">
+                    <option value="all">All Skills</option>
+                  </select>
+                </div>
+              </div>
+
+              <div id="prof-skills-empty" class="empty-state" hidden>
+                <h4 class="empty-state__title">No skills recorded yet</h4>
+                <p class="empty-state__text">Skills created by the learner will appear here automatically.</p>
+              </div>
+              <div id="prof-skills-table-wrap" class="table-wrapper">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Skill Name</th>
+                      <th>Category</th>
+                      <th>Current Level</th>
+                      <th>Target Level</th>
+                      <th>Status</th>
+                      <th>Progress</th>
+                    </tr>
+                  </thead>
+                  <tbody id="prof-skills-tbody"></tbody>
+                </table>
+              </div>
+            </article>
+
+            <!-- Completed Tasks (Module A) -->
+            <article class="card">
+              <div class="card__header">
+                <div>
+                  <h3 class="card__title">Completed Tasks</h3>
+                  <p class="card__subtitle">Verified completed tasks with related skill, week number, and completion date</p>
+                </div>
+              </div>
+              <div id="prof-completed-tasks-empty" class="empty-state" hidden>
+                <h4 class="empty-state__title">No completed tasks yet</h4>
+                <p class="empty-state__text">Tasks marked completed by the learner will appear here.</p>
+              </div>
+              <div id="prof-completed-tasks-wrap" class="table-wrapper">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Task Name</th>
+                      <th>Related Skill</th>
+                      <th>Week</th>
+                      <th>Completion Date</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody id="prof-completed-tasks-tbody"></tbody>
+                </table>
+              </div>
+            </article>
+
+            <!-- Overall Progress Breakdown (Module G) -->
+            <article class="card">
+              <div class="card__header">
+                <div>
+                  <h3 class="card__title">Overall Progress Breakdown</h3>
+                  <p class="card__subtitle">Skill-wise progress, plan-wise progress, task completion %, and overall progress</p>
+                </div>
+                <span id="prof-overall-task-badge" class="badge badge--primary">Task Completion: 0%</span>
+              </div>
+              <div class="grid-2">
+                <div>
+                  <h4 class="form-label">Skill-Wise Progress</h4>
+                  <ul id="prof-skill-progress-list" class="item-list"></ul>
+                </div>
+                <div>
+                  <h4 class="form-label">Plan-Wise Progress</h4>
+                  <ul id="prof-plan-progress-list" class="item-list"></ul>
+                </div>
+              </div>
+            </article>
+
+            <!-- Recent Activities -->
+            <article class="card">
+              <div class="card__header">
+                <div>
+                  <h3 class="card__title">Recent Learning Activities</h3>
+                  <p class="card__subtitle">Latest chronological learner milestones and updates</p>
+                </div>
+              </div>
+              <ul id="prof-recent-activities" class="item-list"></ul>
+            </article>
+          </section>
+
+          <!-- Prof View 2: 12-Week Learning Plan Monitoring -->
+          <section class="prof-view-panel stack-lg" data-prof-view="/professor/plans" hidden>
+            <article class="card">
+              <div class="card__header">
+                <div>
+                  <h2 class="card__title">12-Week Learning Plan Monitoring</h2>
+                  <p class="card__subtitle">Expand any week to inspect objectives, topics, tasks, and completion</p>
+                </div>
+                <div>
+                  <label for="prof-plans-skill-filter" class="form-label" hidden>Filter plan by skill</label>
+                  <select id="prof-plans-skill-filter" class="select">
+                    <option value="all">All Skills</option>
+                  </select>
+                </div>
+              </div>
+            </article>
+
+            <div id="prof-plans-empty" class="empty-state" hidden>
+              <h3 class="empty-state__title">No 12-week learning plans yet</h3>
+              <p class="empty-state__text">Plans created by the learner will appear here in real time.</p>
+            </div>
+            <div id="prof-plans-container" class="stack-lg"></div>
+          </section>
+
+          <!-- Prof View 3: Daily Learning Monitoring -->
+          <section class="prof-view-panel stack-lg" data-prof-view="/professor/daily" hidden>
+            <article class="card">
+              <div class="card__header">
+                <div>
+                  <h2 class="card__title">Daily Learning Activity Timeline</h2>
+                  <p class="card__subtitle">Select a date or skill to inspect study sessions, blockers, and evidence links</p>
+                </div>
+                <button id="prof-daily-clear-btn" type="button" class="btn btn--ghost btn--sm" hidden>
+                  Clear filters
+                </button>
+              </div>
+
+              <div class="daily-log-filters">
+                <div class="form-group">
+                  <label for="prof-daily-date-filter" class="form-label">Select Date</label>
+                  <input id="prof-daily-date-filter" type="date" class="input" />
+                </div>
+                <div class="form-group">
+                  <label for="prof-daily-skill-filter" class="form-label">Filter by Skill</label>
+                  <select id="prof-daily-skill-filter" class="select">
+                    <option value="all">All Skills</option>
+                  </select>
+                </div>
+              </div>
+
+              <div id="prof-daily-empty" class="empty-state" hidden>
+                <h3 class="empty-state__title">No daily learning records</h3>
+                <p class="empty-state__text">No study sessions match the selected filters.</p>
+              </div>
+              <div id="prof-daily-list" class="log-list"></div>
+            </article>
+
+            <!-- Searchable & Filterable Learning History (Module I) -->
+            <article class="card">
+              <div class="card__header">
+                <div>
+                  <h2 class="card__title">Searchable Learning History</h2>
+                  <p class="card__subtitle">Filter historical learning records by keyword, date, skill, week, or activity type</p>
+                </div>
+                <button id="prof-history-clear-btn" type="button" class="btn btn--ghost btn--sm" hidden>
+                  Clear filters
+                </button>
+              </div>
+
+              <div class="daily-log-filters">
+                <div class="form-group">
+                  <label for="prof-history-search" class="form-label">Search</label>
+                  <input id="prof-history-search" type="search" class="input" placeholder="Search topic, skill, or task..." />
+                </div>
+                <div class="form-group">
+                  <label for="prof-history-date" class="form-label">Date</label>
+                  <input id="prof-history-date" type="date" class="input" />
+                </div>
+                <div class="form-group">
+                  <label for="prof-history-skill" class="form-label">Skill</label>
+                  <select id="prof-history-skill" class="select">
+                    <option value="all">All Skills</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="prof-history-week" class="form-label">Week</label>
+                  <select id="prof-history-week" class="select">
+                    <option value="all">All Weeks</option>
+                    <option value="1">Week 1</option>
+                    <option value="2">Week 2</option>
+                    <option value="3">Week 3</option>
+                    <option value="4">Week 4</option>
+                    <option value="5">Week 5</option>
+                    <option value="6">Week 6</option>
+                    <option value="7">Week 7</option>
+                    <option value="8">Week 8</option>
+                    <option value="9">Week 9</option>
+                    <option value="10">Week 10</option>
+                    <option value="11">Week 11</option>
+                    <option value="12">Week 12</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="prof-history-type" class="form-label">Activity Type</label>
+                  <select id="prof-history-type" class="select">
+                    <option value="all">All Activity Types</option>
+                    <option value="skill_created">Skill Created</option>
+                    <option value="plan_created">Learning Plan Created</option>
+                    <option value="task_completed">Task Completed</option>
+                    <option value="task_updated">Task Updated</option>
+                    <option value="daily_session">Daily Learning Session</option>
+                  </select>
+                </div>
+              </div>
+
+              <div id="prof-history-empty" class="empty-state" hidden>
+                <h3 class="empty-state__title">No matching learning records</h3>
+                <p class="empty-state__text">Adjust search or filter criteria.</p>
+              </div>
+              <ul id="prof-history-list" class="item-list"></ul>
+            </article>
+          </section>
+
+          <!-- Prof View 4: Weekly Report -->
+          <section class="prof-view-panel stack-lg" data-prof-view="/professor/weekly" hidden>
+            <article class="card">
+              <div class="card__header">
+                <div>
+                  <h2 class="card__title">Interactive Weekly Report</h2>
+                  <p class="card__subtitle">Objectives, tasks completed/pending, learning hours, and weekly completion %</p>
+                </div>
+                <div class="btn-group">
+                  <select id="prof-weekly-skill-filter" class="select" aria-label="Filter weekly report by skill">
+                    <option value="all">All Skills</option>
+                  </select>
+                  <select id="prof-weekly-week-filter" class="select" aria-label="Filter by week">
+                    <option value="all">All Weeks (1–12)</option>
+                    <option value="1">Week 1</option>
+                    <option value="2">Week 2</option>
+                    <option value="3">Week 3</option>
+                    <option value="4">Week 4</option>
+                    <option value="5">Week 5</option>
+                    <option value="6">Week 6</option>
+                    <option value="7">Week 7</option>
+                    <option value="8">Week 8</option>
+                    <option value="9">Week 9</option>
+                    <option value="10">Week 10</option>
+                    <option value="11">Week 11</option>
+                    <option value="12">Week 12</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="table-wrapper">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Week</th>
+                      <th>Learning Objectives</th>
+                      <th>Completed</th>
+                      <th>Pending</th>
+                      <th>Learning Hours</th>
+                      <th>Completion %</th>
+                    </tr>
+                  </thead>
+                  <tbody id="prof-weekly-tbody"></tbody>
+                </table>
+              </div>
+            </article>
+          </section>
+
+          <!-- Prof View 5: Learning Hours Analytics -->
+          <section class="prof-view-panel stack-lg" data-prof-view="/professor/analytics" hidden>
+            <div class="kpi-grid kpi-grid--four">
+              <article class="kpi-card kpi-card--accent">
+                <span class="kpi-card__label">Total Accumulated Hours</span>
+                <span id="prof-hours-total" class="kpi-card__value">0.0 hrs</span>
+                <span class="kpi-card__meta">Computed from saved daily logs</span>
+              </article>
+            </div>
+
+            <div class="grid-2">
+              <article class="card">
+                <div class="card__header">
+                  <div>
+                    <h3 class="card__title">Daily Learning Hours (14 Days)</h3>
+                    <p class="card__subtitle">Actual logged study hours per day</p>
+                  </div>
+                </div>
+                <div id="prof-chart-daily" class="chart-container"></div>
+              </article>
+
+              <article class="card">
+                <div class="card__header">
+                  <div>
+                    <h3 class="card__title">Weekly Learning Hours (8 Weeks)</h3>
+                    <p class="card__subtitle">Summed from saved daily learning records</p>
+                  </div>
+                </div>
+                <div id="prof-chart-weekly" class="chart-container"></div>
+              </article>
+            </div>
+
+            <article class="card">
+              <div class="card__header">
+                <div>
+                  <h3 class="card__title">Monthly Learning Hours (6 Months)</h3>
+                  <p class="card__subtitle">Longitudinal study effort across calendar months</p>
+                </div>
+              </div>
+              <div id="prof-chart-monthly" class="chart-container"></div>
+            </article>
+
+            <!-- Time Spent Learning Each Day (Module E) -->
+            <article class="card">
+              <div class="card__header">
+                <div>
+                  <h3 class="card__title">Time Spent Learning Each Day</h3>
+                  <p class="card__subtitle">Daily learning duration, session count, and cumulative time spent</p>
+                </div>
+              </div>
+              <div class="table-wrapper">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Date</th>
+                      <th>Daily Learning Duration</th>
+                      <th>Number of Sessions</th>
+                      <th>Total Time Spent</th>
+                    </tr>
+                  </thead>
+                  <tbody id="prof-daily-time-tbody"></tbody>
+                </table>
+              </div>
+            </article>
+          </section>
+        </main>
       </div>
     </div>
 

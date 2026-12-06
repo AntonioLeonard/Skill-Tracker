@@ -1,41 +1,56 @@
 /* ==========================================================================
-   Skill Tracker Design System — Tokens & CSS Variables
+   Skill Tracker Design System — Warm Brown, Muted Gold & Soft Yellow Tokens
    ========================================================================== */
 :root {
-  /* Core Specified Color Palette */
-  --color-sage: #8FA28A;
-  --color-sage-light: #C7D3C0;
-  --color-cream: #F7F4ED;
-  --color-gold: #C8A96B;
+  /* Exact 9-Color Brand Palette */
+  --color-primary-text: #5F5753;
+  --color-highlight: #EDE87F;
+  --color-muted-gold: #907346;
+  --color-warm-taupe: #916E60;
+  --color-primary: #6D4835;
+  --color-earth: #887460;
+  --color-secondary-dark: #665542;
+  --color-dark-accent: #6D431F;
+  --color-border: #80756F;
 
-  /* Semantic Surface & Text Tokens */
-  --color-bg-main: var(--color-cream);
-  --color-surface-card: #FCFBF8;
-  --color-surface-secondary: var(--color-sage-light);
-  --color-surface-muted: #EFECE3;
+  /* Warm Ivory Off-White Surfaces & Tinted Washes */
+  --color-bg-main: #FAF8F4;
+  --color-surface-card: #FFFFFF;
+  --color-surface-soft: #F5F0E8;
+  --color-surface-secondary: rgba(145, 110, 96, 0.11);
+  --color-surface-muted: #EFE8DC;
 
-  --color-text-primary: #1F2421;
-  --color-text-secondary: #464E49;
-  --color-text-muted: #656E68;
+  --color-primary-wash: rgba(109, 72, 53, 0.10);
+  --color-gold-wash: rgba(144, 115, 70, 0.14);
+  --color-highlight-soft: rgba(237, 232, 127, 0.30);
+  --color-taupe-wash: rgba(145, 110, 96, 0.12);
 
-  /* Borders & Dividers */
-  --color-border: #DCD7CA;
-  --color-border-strong: #C7D3C0;
+  /* Typography Ink Hierarchy */
+  --color-text-primary: var(--color-primary-text);
+  --color-text-secondary: var(--color-secondary-dark);
+  --color-text-muted: var(--color-earth);
+
+  /* Hairline Borders & Dividers (from #80756F) */
+  --color-border-subtle: rgba(128, 117, 111, 0.24);
+  --color-border-medium: rgba(128, 117, 111, 0.45);
+  --color-border-strong: var(--color-border);
 
   /* Interactive States */
-  --color-btn-primary: var(--color-sage);
-  --color-btn-primary-hover: #7E9279;
-  --color-btn-secondary: var(--color-sage-light);
-  --color-btn-secondary-hover: #B7C6AE;
-  --color-highlight: var(--color-gold);
-  --color-highlight-soft: rgba(200, 169, 107, 0.16);
-  --color-sage-tint: rgba(143, 162, 138, 0.16);
+  --color-btn-primary: var(--color-primary);
+  --color-btn-primary-hover: var(--color-dark-accent);
+  --color-btn-primary-text: #FFFFFF;
+  --color-btn-secondary: var(--color-muted-gold);
+  --color-btn-secondary-hover: var(--color-secondary-dark);
   --color-error: #9B3B32;
-  --color-error-soft: #F9EAE8;
+  --color-error-soft: #FBEDEB;
+  --color-success-bg: rgba(144, 115, 70, 0.14);
+  --color-success-border: rgba(144, 115, 70, 0.40);
+  --color-success-text: var(--color-dark-accent);
 
-  /* Typography — DM Sans */
+  /* Typography — DM Sans (UI & Body) + Newsreader (Editorial Display) */
   --font-sans: 'DM Sans', system-ui, -apple-system, BlinkMacSystemFont,
     'Segoe UI', sans-serif;
+  --font-serif: 'Newsreader', Georgia, 'Times New Roman', serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
   --text-xs: 0.75rem;
@@ -43,7 +58,8 @@
   --text-base: 0.9375rem;
   --text-lg: 1.125rem;
   --text-xl: 1.375rem;
-  --text-2xl: 1.625rem;
+  --text-2xl: 1.875rem;
+  --text-3xl: 2.5rem;
 
   /* Spacing Scale */
   --space-1: 0.25rem;
@@ -53,22 +69,28 @@
   --space-5: 1.25rem;
   --space-6: 1.5rem;
   --space-8: 2rem;
+  --space-10: 2.5rem;
 
   /* Layout Dimensions */
-  --sidebar-width: 15.5rem;
-  --topbar-height: 4rem;
-  --content-max-width: 76rem;
+  --sidebar-width: 16rem;
+  --topbar-height: 4.25rem;
+  --content-max-width: 80rem;
 
-  /* Subtle Corners & Shadows */
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 8px;
+  /* Generous Editorial Corners & Ambient Warm Shadows */
+  --radius-xs: 8px;
+  --radius-sm: 12px;
+  --radius-md: 16px;
+  --radius-lg: 20px;
+  --radius-xl: 24px;
+  --radius-pill: 9999px;
 
-  --shadow-xs: 0 1px 2px rgba(31, 36, 33, 0.04);
-  --shadow-sm: 0 2px 6px rgba(31, 36, 33, 0.05);
-  --shadow-md: 0 6px 18px rgba(31, 36, 33, 0.08);
+  --shadow-xs: 0 1px 2px rgba(95, 87, 83, 0.05);
+  --shadow-sm: 0 2px 10px rgba(95, 87, 83, 0.06), 0 1px 2px rgba(95, 87, 83, 0.03);
+  --shadow-md: 0 10px 30px rgba(95, 87, 83, 0.09), 0 2px 8px rgba(95, 87, 83, 0.04);
+  --shadow-lg: 0 22px 54px rgba(95, 87, 83, 0.12), 0 4px 12px rgba(95, 87, 83, 0.05);
 
-  /* Transitions */
-  --transition-fast: 150ms ease;
-  --transition-base: 220ms ease;
+  /* Smooth Motion */
+  --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
+  --transition-fast: 160ms cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-base: 260ms cubic-bezier(0.22, 1, 0.36, 1);
 }

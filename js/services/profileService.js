@@ -2,6 +2,30 @@ import { getSupabaseClient } from './supabaseClient.js';
 import { logger } from '../utils/logger.js';
 
 const TABLE_NAME = 'profiles';
+const BASE_PROFILE_COLUMNS =
+  'id, full_name, email, learning_focus, weekly_goal_hours, created_at, updated_at';
+const PROFILE_COLUMNS =
+  'id, full_name, email, role, account_status, learning_focus, weekly_goal_hours, created_at, updated_at, last_login_at';
+
+function isMissingColumnError(error) {
+  const code = String(error?.code || '').toUpperCase();
+  const msg = String(error?.message || '').toLowerCase();
+  return (
+    code === '42703' ||
+    code === 'PGRST204' ||
+    (msg.includes('column') && (msg.includes('does not exist') || msg.includes('schema cache')))
+  );
+}
+
+function normalizeProfile(row) {
+  if (!row) return null;
+  return {
+    role: 'learner',
+    account_status: 'active',
+    last_login_at: null,
+    ...row,
+  };
+}
 
 function requireClient(clientOverride) {
   const client = clientOverride || getSupabaseClient();
@@ -22,17 +46,27 @@ export async function getProfile(userId, clientOverride = null) {
   if (clientError) return { profile: null, error: clientError };
 
   try {
-    const { data, error } = await client
+    let { data, error } = await client
       .from(TABLE_NAME)
-      .select('id, full_name, email, learning_focus, weekly_goal_hours, created_at, updated_at')
+      .select(PROFILE_COLUMNS)
       .eq('id', userId)
       .maybeSingle();
+
+    if (error && isMissingColumnError(error)) {
+      const fallback = await client
+        .from(TABLE_NAME)
+        .select(BASE_PROFILE_COLUMNS)
+        .eq('id', userId)
+        .maybeSingle();
+      data = fallback.data;
+      error = fallback.error;
+    }
 
     if (error) {
       return { profile: null, error };
     }
 
-    return { profile: data ?? null, error: null };
+    return { profile: normalizeProfile(data), error: null };
   } catch (error) {
     logger.error('Failed to fetch profile:', error);
     return { profile: null, error };
@@ -60,7 +94,7 @@ export async function ensureProfile(user, clientOverride = null) {
     (user.email ? user.email.split('@')[0] : 'Learner');
 
   try {
-    const { data, error } = await client
+    let { data, error } = await client
       .from(TABLE_NAME)
       .upsert(
         {
@@ -70,14 +104,31 @@ export async function ensureProfile(user, clientOverride = null) {
         },
         { onConflict: 'id' }
       )
-      .select('id, full_name, email, learning_focus, weekly_goal_hours, created_at, updated_at')
+      .select(PROFILE_COLUMNS)
       .single();
+
+    if (error && isMissingColumnError(error)) {
+      const fallback = await client
+        .from(TABLE_NAME)
+        .upsert(
+          {
+            id: user.id,
+            full_name: fallbackName,
+            email: user.email || '',
+          },
+          { onConflict: 'id' }
+        )
+        .select(BASE_PROFILE_COLUMNS)
+        .single();
+      data = fallback.data;
+      error = fallback.error;
+    }
 
     if (error) {
       return { profile: null, error };
     }
 
-    return { profile: data, error: null };
+    return { profile: normalizeProfile(data), error: null };
   } catch (error) {
     logger.error('Failed to ensure profile:', error);
     return { profile: null, error };
@@ -100,7 +151,7 @@ export async function updateProfile(
   const numericHours = Number(weeklyGoalHours);
 
   try {
-    const { data, error } = await client
+    let { data, error } = await client
       .from(TABLE_NAME)
       .update({
         full_name: trimmedName,
@@ -108,8 +159,23 @@ export async function updateProfile(
         weekly_goal_hours: numericHours,
       })
       .eq('id', userId)
-      .select('id, full_name, email, learning_focus, weekly_goal_hours, created_at, updated_at')
+      .select(PROFILE_COLUMNS)
       .single();
+
+    if (error && isMissingColumnError(error)) {
+      const fallback = await client
+        .from(TABLE_NAME)
+        .update({
+          full_name: trimmedName,
+          learning_focus: trimmedFocus,
+          weekly_goal_hours: numericHours,
+        })
+        .eq('id', userId)
+        .select(BASE_PROFILE_COLUMNS)
+        .single();
+      data = fallback.data;
+      error = fallback.error;
+    }
 
     if (error) {
       return { profile: null, error };
@@ -120,7 +186,7 @@ export async function updateProfile(
       await client.auth.updateUser({ data: { full_name: trimmedName } });
     }
 
-    return { profile: data, error: null };
+    return { profile: normalizeProfile(data), error: null };
   } catch (error) {
     logger.error('Failed to update profile:', error);
     return { profile: null, error };
