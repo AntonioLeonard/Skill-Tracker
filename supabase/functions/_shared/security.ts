@@ -4,6 +4,58 @@ export function getEnv(name: string): string {
   return (Deno.env.get(name) || '').trim();
 }
 
+function isPublishableOrAnonKey(key: string): boolean {
+  if (!key) return false;
+  if (key.startsWith('sb_publishable_')) return true;
+  const parts = key.split('.');
+  if (parts.length !== 3) return false;
+  try {
+    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const padded = base64 + '==='.slice((base64.length + 3) % 4);
+    const payload = JSON.parse(atob(padded));
+    return payload?.role === 'anon' || payload?.role === 'authenticated';
+  } catch {
+    return false;
+  }
+}
+
+export function classifyDbError(
+  err: { code?: string; message?: string } | null | undefined
+): 'permission_denied' | 'schema_missing' | 'invalid_service_key' | 'query_error' {
+  const code = String(err?.code || '').toUpperCase();
+  const msg = String(err?.message || '').toLowerCase();
+
+  if (
+    msg.includes('legacy api keys are disabled') ||
+    msg.includes('invalid api key') ||
+    msg.includes('invalid jwt') ||
+    code === 'PGRST301'
+  ) {
+    return 'invalid_service_key';
+  }
+
+  if (
+    code === '42501' ||
+    msg.includes('permission denied') ||
+    msg.includes('row-level security')
+  ) {
+    return 'permission_denied';
+  }
+
+  if (
+    code === '42P01' ||
+    code === 'PGRST205' ||
+    code === '42703' ||
+    code === 'PGRST204' ||
+    msg.includes('does not exist') ||
+    msg.includes('schema cache')
+  ) {
+    return 'schema_missing';
+  }
+
+  return 'query_error';
+}
+
 export function getServiceKeyCandidates(): string[] {
   const keys: string[] = [];
   const singleEnvNames = [
@@ -15,7 +67,7 @@ export function getServiceKeyCandidates(): string[] {
 
   for (const name of singleEnvNames) {
     const val = getEnv(name);
-    if (val && !keys.includes(val)) keys.push(val);
+    if (val && !isPublishableOrAnonKey(val) && !keys.includes(val)) keys.push(val);
   }
 
   const secretKeysRaw = getEnv('SUPABASE_SECRET_KEYS');
@@ -32,7 +84,7 @@ export function getServiceKeyCandidates(): string[] {
       parsed = secretKeysRaw.split(',').map((s) => s.trim()).filter(Boolean);
     }
     for (const k of parsed) {
-      if (!keys.includes(k)) keys.push(k);
+      if (!isPublishableOrAnonKey(k) && !keys.includes(k)) keys.push(k);
     }
   }
   return keys;
@@ -64,16 +116,24 @@ export async function resolveWorkingServiceClient() {
     return primary;
   }
 
-  const probe = await primary.from('profiles').select('id').limit(1);
-  if (!probe.error) {
-    return primary;
+  try {
+    const probe = await primary.from('profiles').select('id').limit(1);
+    if (!probe.error) {
+      return primary;
+    }
+  } catch {
+    // Try alternate keys if primary throws
   }
 
   for (const altKey of candidates.slice(1)) {
-    const altClient = getServiceClient(altKey);
-    const altProbe = await altClient.from('profiles').select('id').limit(1);
-    if (!altProbe.error) {
-      return altClient;
+    try {
+      const altClient = getServiceClient(altKey);
+      const altProbe = await altClient.from('profiles').select('id').limit(1);
+      if (!altProbe.error) {
+        return altClient;
+      }
+    } catch {
+      // Continue trying remaining candidates
     }
   }
 
@@ -127,7 +187,7 @@ function base64UrlEncode(bytes: Uint8Array): string {
   return btoa(str).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
-function base64UrlDecode(input: string): Uint8Array | null {
+function base64UrlDecode(input: string) {
   try {
     const padded = input.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((input.length + 3) % 4);
     const bin = atob(padded);
@@ -144,7 +204,7 @@ function base64UrlDecode(input: string): Uint8Array | null {
 async function getSigningSecret(): Promise<string> {
   const explicit = getEnv('SESSION_SIGNING_SECRET');
   if (explicit) return explicit;
-  const serviceKey = getEnv('SUPABASE_SERVICE_ROLE_KEY');
+  const serviceKey = getEnv('SUPABASE_SERVICE_ROLE_KEY') || getServiceKeyCandidates()[0] || '';
   const adminPwd = getEnv('SUPER_ADMIN_PASSWORD');
   const profCode = getEnv('PROFESSOR_ACCESS_CODE');
   return await sha256Hex(`${serviceKey}:${adminPwd}:${profCode}:skill-tracker-v2`);
@@ -209,12 +269,12 @@ export async function verifyAuthenticatedUser(
   const authHeader = req.headers.get('Authorization') || '';
   const jwt = authHeader.replace(/^Bearer\s+/i, '').trim();
   if (!jwt || jwt.startsWith('sb_publishable_')) {
-    return { user: null, profile: null, error: 'Missing Authorization token.' };
+    return { user: null, profile: null, error: 'Missing Authorization token.', dbError: null };
   }
 
   const { data: userData, error: userErr } = await serviceClient.auth.getUser(jwt);
   if (userErr || !userData?.user) {
-    return { user: null, profile: null, error: 'Invalid or expired session.' };
+    return { user: null, profile: null, error: 'Invalid or expired session.', dbError: null };
   }
 
   const { data: profile, error: profErr } = await serviceClient
@@ -225,15 +285,24 @@ export async function verifyAuthenticatedUser(
     .eq('id', userData.user.id)
     .maybeSingle();
 
-  if (profErr || !profile) {
-    return { user: userData.user, profile: null, error: 'User profile not found.' };
+  if (profErr) {
+    return {
+      user: userData.user,
+      profile: null,
+      error: 'Unable to verify user profile in database.',
+      dbError: profErr,
+    };
+  }
+
+  if (!profile) {
+    return { user: userData.user, profile: null, error: 'User profile not found.', dbError: null };
   }
 
   if (profile.account_status !== 'active') {
-    return { user: userData.user, profile, error: 'Account is suspended.' };
+    return { user: userData.user, profile, error: 'Account is suspended.', dbError: null };
   }
 
-  return { user: userData.user, profile, error: null };
+  return { user: userData.user, profile, error: null, dbError: null };
 }
 
 export async function verifyProfessorToken(
@@ -242,7 +311,7 @@ export async function verifyProfessorToken(
 ) {
   const clean = (token || '').trim();
   if (!clean) {
-    return { session: null, error: 'Missing professor session token.' };
+    return { session: null, error: 'Missing professor session token.', dbError: null };
   }
 
   const tokenHash = await sha256Hex(clean);
@@ -254,30 +323,34 @@ export async function verifyProfessorToken(
 
   if (!error && data) {
     if (data.revoked_at) {
-      return { session: null, error: 'Professor session has been signed out.' };
+      return { session: null, error: 'Professor session has been signed out.', dbError: null };
     }
     if (new Date(data.expires_at).getTime() <= Date.now()) {
-      return { session: null, error: 'Professor session has expired. Please sign in again.' };
+      return { session: null, error: 'Professor session has expired. Please sign in again.', dbError: null };
     }
-    return { session: data, error: null };
+    return { session: data, error: null, dbError: null };
   }
 
-  // Fallback for older professor_sessions schema missing entered_email
-  const fallbackRes = await serviceClient
-    .from('professor_sessions')
-    .select('id, display_name, identity_verified, login_history_id, expires_at, revoked_at')
-    .eq('token_hash', tokenHash)
-    .maybeSingle();
+  let latestErr = error;
+  if (error && classifyDbError(error) === 'schema_missing') {
+    // Fallback for older professor_sessions schema missing entered_email
+    const fallbackRes = await serviceClient
+      .from('professor_sessions')
+      .select('id, display_name, identity_verified, login_history_id, expires_at, revoked_at')
+      .eq('token_hash', tokenHash)
+      .maybeSingle();
 
-  if (!fallbackRes.error && fallbackRes.data) {
-    const row = fallbackRes.data;
-    if (row.revoked_at) {
-      return { session: null, error: 'Professor session has been signed out.' };
+    if (!fallbackRes.error && fallbackRes.data) {
+      const row = fallbackRes.data;
+      if (row.revoked_at) {
+        return { session: null, error: 'Professor session has been signed out.', dbError: null };
+      }
+      if (new Date(row.expires_at).getTime() <= Date.now()) {
+        return { session: null, error: 'Professor session has expired. Please sign in again.', dbError: null };
+      }
+      return { session: { ...row, entered_email: row.display_name }, error: null, dbError: null };
     }
-    if (new Date(row.expires_at).getTime() <= Date.now()) {
-      return { session: null, error: 'Professor session has expired. Please sign in again.' };
-    }
-    return { session: { ...row, entered_email: row.display_name }, error: null };
+    latestErr = fallbackRes.error || error;
   }
 
   // Signed stateless fallback only if DB table was unavailable during initial setup
@@ -294,10 +367,22 @@ export async function verifyProfessorToken(
         revoked_at: null,
       },
       error: null,
+      dbError: null,
     };
   }
 
-  return { session: null, error: 'Professor session not found or expired.' };
+  if (latestErr) {
+    const kind = classifyDbError(latestErr);
+    if (kind === 'permission_denied' || kind === 'invalid_service_key') {
+      return {
+        session: null,
+        error: 'Unable to verify professor session due to server database permissions.',
+        dbError: latestErr,
+      };
+    }
+  }
+
+  return { session: null, error: 'Professor session not found or expired.', dbError: null };
 }
 
 export async function verifySuperAdminToken(
@@ -306,7 +391,7 @@ export async function verifySuperAdminToken(
 ) {
   const clean = (token || '').trim();
   if (!clean) {
-    return { session: null, error: 'Missing Super Admin session token.' };
+    return { session: null, error: 'Missing Super Admin session token.', dbError: null };
   }
 
   const tokenHash = await sha256Hex(clean);
@@ -318,16 +403,16 @@ export async function verifySuperAdminToken(
 
   if (!error && data) {
     if (data.revoked_at) {
-      return { session: null, error: 'Super Admin session has been signed out.' };
+      return { session: null, error: 'Super Admin session has been signed out.', dbError: null };
     }
     if (new Date(data.expires_at).getTime() <= Date.now()) {
-      return { session: null, error: 'Super Admin session has expired. Please unlock again.' };
+      return { session: null, error: 'Super Admin session has expired. Please unlock again.', dbError: null };
     }
-    return { session: data, error: null };
+    return { session: data, error: null, dbError: null };
   }
 
   // Check if token is a valid signed super_admin token (only if super_admin_sessions table not yet migrated)
-  if (error && (error.code === '42P01' || error.code === 'PGRST205' || String(error.message || '').includes('does not exist'))) {
+  if (error && classifyDbError(error) === 'schema_missing') {
     const signed = await verifySignedRoleToken(clean);
     if (signed && signed.role === 'super_admin') {
       return {
@@ -338,11 +423,23 @@ export async function verifySuperAdminToken(
           revoked_at: null,
         },
         error: null,
+        dbError: null,
       };
     }
   }
 
-  return { session: null, error: 'Invalid or expired Super Admin session.' };
+  if (error) {
+    const kind = classifyDbError(error);
+    if (kind === 'permission_denied' || kind === 'invalid_service_key') {
+      return {
+        session: null,
+        error: 'Unable to verify Super Admin session due to server database permissions.',
+        dbError: error,
+      };
+    }
+  }
+
+  return { session: null, error: 'Invalid or expired Super Admin session.', dbError: null };
 }
 
 export async function verifySuperAdminRequest(
@@ -351,9 +448,16 @@ export async function verifySuperAdminRequest(
 ) {
   const adminToken = (req.headers.get('x-admin-token') || '').trim();
   if (adminToken) {
-    const { session, error } = await verifySuperAdminToken(adminToken, serviceClient);
+    const { session, error, dbError } = await verifySuperAdminToken(adminToken, serviceClient);
     if (error || !session) {
-      return { authorized: false, mode: 'token', user: null, profile: null, error: error || 'Unauthorized.' };
+      return {
+        authorized: false,
+        mode: 'token',
+        user: null,
+        profile: null,
+        error: error || 'Unauthorized.',
+        dbError: dbError || null,
+      };
     }
     return {
       authorized: true,
@@ -368,12 +472,20 @@ export async function verifySuperAdminRequest(
       },
       session,
       error: null,
+      dbError: null,
     };
   }
 
-  const { user, profile, error } = await verifyAuthenticatedUser(req, serviceClient);
+  const { user, profile, error, dbError } = await verifyAuthenticatedUser(req, serviceClient);
   if (error || !user || !profile) {
-    return { authorized: false, mode: 'jwt', user: null, profile: null, error: error || 'Unauthorized.' };
+    return {
+      authorized: false,
+      mode: 'jwt',
+      user: null,
+      profile: null,
+      error: error || 'Unauthorized.',
+      dbError: dbError || null,
+    };
   }
   if (profile.role !== 'super_admin') {
     return {
@@ -382,9 +494,10 @@ export async function verifySuperAdminRequest(
       user,
       profile,
       error: 'Forbidden: Super Admin privileges are required.',
+      dbError: null,
     };
   }
-  return { authorized: true, mode: 'jwt', user, profile, error: null };
+  return { authorized: true, mode: 'jwt', user, profile, error: null, dbError: null };
 }
 
 export function summarizeUserAgent(req: Request): string {

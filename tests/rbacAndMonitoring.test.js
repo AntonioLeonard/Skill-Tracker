@@ -598,3 +598,246 @@ test('Super Admin overview, Professor Access History, Login History status, Mont
   );
   assert.equal(capturedAuthLog.eventType, 'auth.login.success');
 });
+
+test('Professor monitoring uses Edge Function exclusively without browser DB fallback and maps 401/403/500 errors cleanly', async () => {
+  const serviceSource = fs.readFileSync(
+    path.resolve(process.cwd(), 'js', 'services', 'professorService.js'),
+    'utf8'
+  );
+  assert.doesNotMatch(serviceSource, /getSupabaseClient/);
+  assert.doesNotMatch(serviceSource, /clientOverride/);
+  assert.doesNotMatch(serviceSource, /\.from\(/);
+
+  // Missing tokens fail immediately without any network or browser DB call
+  let fetchCalled = false;
+  const noTokenRes = await fetchProfessorMonitoringSnapshot({
+    fetchImpl: async () => {
+      fetchCalled = true;
+      throw new Error('Should not be called');
+    },
+  });
+  assert.equal(fetchCalled, false);
+  assert.equal(noTokenRes.snapshot, null);
+  assert.equal(noTokenRes.error.status, 401);
+  assert.match(noTokenRes.error.message, /invalid or missing/i);
+
+  // Expired professor token -> 401 explaining session is invalid or expired
+  const expiredRes = await fetchProfessorMonitoringSnapshot({
+    professorToken: 'expired-prof-token',
+    fetchImpl: async (url, opts) => {
+      assert.ok(url.endsWith('/professor-monitor'));
+      assert.equal(opts.headers['x-professor-token'], 'expired-prof-token');
+      return {
+        ok: false,
+        status: 401,
+        async json() {
+          return { error: 'Professor session has expired. Please sign in again.' };
+        },
+      };
+    },
+  });
+  assert.equal(expiredRes.snapshot, null);
+  assert.equal(expiredRes.error.status, 401);
+  assert.match(expiredRes.error.message, /invalid or has expired/i);
+
+  // Invalid professor token -> 401 explaining session is invalid or expired
+  const invalidRes = await fetchProfessorMonitoringSnapshot({
+    professorToken: 'invalid-prof-token',
+    fetchImpl: async () => ({
+      ok: false,
+      status: 401,
+      async json() {
+        return { error: 'Unauthorized professor monitoring session.' };
+      },
+    }),
+  });
+  assert.equal(invalidRes.snapshot, null);
+  assert.equal(invalidRes.error.status, 401);
+  assert.match(invalidRes.error.message, /invalid or expired/i);
+
+  // Individual professor Supabase Auth session works via Edge Function Authorization header
+  const authProfRes = await fetchProfessorMonitoringSnapshot({
+    accessToken: 'prof-supabase-jwt',
+    fetchImpl: async (url, opts) => {
+      assert.ok(url.endsWith('/professor-monitor'));
+      assert.equal(opts.headers.Authorization, 'Bearer prof-supabase-jwt');
+      assert.equal(opts.headers['x-professor-token'], undefined);
+      return {
+        ok: true,
+        status: 200,
+        async json() {
+          return {
+            learner: { id: 'l1', full_name: 'Learner One' },
+            skills: [],
+            plans: [],
+            weeks: [],
+            tasks: [],
+            dailyLogs: [],
+            activities: [],
+          };
+        },
+      };
+    },
+  });
+  assert.equal(authProfRes.error, null);
+  assert.equal(authProfRes.snapshot.learner.id, 'l1');
+
+  // 403 unauthorized error (e.g., learner JWT or forbidden action) never falls back to browser DB
+  const forbiddenRes = await fetchProfessorMonitoringSnapshot({
+    accessToken: 'learner-supabase-jwt',
+    fetchImpl: async () => ({
+      ok: false,
+      status: 403,
+      async json() {
+        return { error: 'Professor authorization is required to access monitoring data.' };
+      },
+    }),
+  });
+  assert.equal(forbiddenRes.snapshot, null);
+  assert.equal(forbiddenRes.error.status, 403);
+  assert.match(forbiddenRes.error.message, /not authorized/i);
+
+  // 500 server/database error returns suitable server/database message
+  const serverErrRes = await fetchProfessorMonitoringSnapshot({
+    professorToken: 'valid-prof-token',
+    fetchImpl: async () => ({
+      ok: false,
+      status: 500,
+      async json() {
+        return { error: 'Unable to retrieve monitoring records from the database.' };
+      },
+    }),
+  });
+  assert.equal(serverErrRes.snapshot, null);
+  assert.equal(serverErrRes.error.status, 500);
+  assert.match(serverErrRes.error.message, /server\/database error/i);
+
+  // Backend professor-monitor Edge Function checks monitoring_settings and audit_events errors
+  const monitorFnSource = fs.readFileSync(
+    path.resolve(process.cwd(), 'supabase', 'functions', 'professor-monitor', 'index.ts'),
+    'utf8'
+  );
+  assert.match(monitorFnSource, /resolveWorkingServiceClient/);
+  assert.match(monitorFnSource, /settingErr/);
+  assert.match(monitorFnSource, /eventsRes\.error/);
+  assert.match(monitorFnSource, /dbError/);
+});
+
+test('Super Admin and Professor error codes, broadcast-only realtime mode, and backend DB guards behave reliably', async () => {
+  // Admin error code mapping & preservation
+  const adminPermErr = await fetchAdminSnapshot({
+    adminToken: 'admin-tok',
+    fetchImpl: async () => ({
+      ok: false,
+      status: 500,
+      async json() {
+        return {
+          error: 'Administrative data access is missing server database permissions.',
+          code: 'ADMIN_DB_PERMISSION_DENIED',
+        };
+      },
+    }),
+  });
+  assert.equal(adminPermErr.snapshot, null);
+  assert.match(adminPermErr.error.message, /009_fix_super_admin_permissions\.sql/);
+
+  const adminKeyErr = await fetchAdminSnapshot({
+    adminToken: 'admin-tok',
+    fetchImpl: async () => ({
+      ok: false,
+      status: 500,
+      async json() {
+        return {
+          error: 'Edge Function server API key is invalid.',
+          code: 'ADMIN_SERVICE_KEY_INVALID',
+        };
+      },
+    }),
+  });
+  assert.match(adminKeyErr.error.message, /SB_SECRET_KEY/);
+
+  // Professor error code mapping
+  const profKeyErr = await fetchProfessorMonitoringSnapshot({
+    professorToken: 'prof-tok',
+    fetchImpl: async () => ({
+      ok: false,
+      status: 500,
+      async json() {
+        return {
+          error: 'Edge Function server API key is invalid.',
+          code: 'PROFESSOR_SERVICE_KEY_INVALID',
+        };
+      },
+    }),
+  });
+  assert.equal(profKeyErr.error.status, 500);
+  assert.match(profKeyErr.error.message, /SB_SECRET_KEY/);
+
+  const profSchemaErr = await fetchProfessorMonitoringSnapshot({
+    professorToken: 'prof-tok',
+    fetchImpl: async () => ({
+      ok: false,
+      status: 500,
+      async json() {
+        return {
+          error: 'Tables missing',
+          code: 'PROFESSOR_DB_SCHEMA_MISSING',
+        };
+      },
+    }),
+  });
+  assert.match(profSchemaErr.error.message, /migrations 007/i);
+
+  // Realtime broadcast-only mode avoids attaching anon postgres_changes bindings
+  const boundEvents = [];
+  const mockRtClient = {
+    channel() {
+      const ch = {
+        on(type, filter, cb) {
+          boundEvents.push({ type, filter, cb });
+          return ch;
+        },
+        subscribe(cb) {
+          cb?.('SUBSCRIBED');
+          return ch;
+        },
+      };
+      return ch;
+    },
+    async removeChannel() {},
+  };
+
+  await subscribeToProfessorMonitoring(
+    { includePostgresChanges: false, onUpdate: () => {} },
+    mockRtClient
+  );
+  assert.equal(boundEvents.some((e) => e.type === 'postgres_changes'), false);
+  assert.equal(boundEvents.some((e) => e.type === 'broadcast'), true);
+
+  boundEvents.length = 0;
+  await subscribeToSuperAdminMonitoring(
+    { includePostgresChanges: false, onTableChange: () => {} },
+    mockRtClient
+  );
+  assert.equal(boundEvents.some((e) => e.type === 'postgres_changes'), false);
+  assert.equal(boundEvents.some((e) => e.type === 'broadcast'), true);
+  await unsubscribeFromMonitoringChannels();
+
+  // Backend admin-actions checks upsertErr, settingsRes.error, and auth dbError
+  const adminFnSource = fs.readFileSync(
+    path.resolve(process.cwd(), 'supabase', 'functions', 'admin-actions', 'index.ts'),
+    'utf8'
+  );
+  assert.match(adminFnSource, /upsertErr/);
+  assert.match(adminFnSource, /settingsRes\.error/);
+  assert.match(adminFnSource, /authResult\.dbError/);
+
+  // Migration 009 ensures 007 tables exist before revoking/granting
+  const migration009 = fs.readFileSync(
+    path.resolve(process.cwd(), 'supabase', 'migrations', '009_fix_super_admin_permissions.sql'),
+    'utf8'
+  );
+  assert.match(migration009, /create table if not exists public\.monitoring_settings/i);
+  assert.match(migration009, /create table if not exists public\.login_history/i);
+  assert.match(migration009, /create table if not exists public\.audit_events/i);
+});

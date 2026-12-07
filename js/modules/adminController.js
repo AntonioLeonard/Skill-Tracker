@@ -367,28 +367,48 @@ export function initAdminController({ onLogout } = {}) {
     hideAlert(alertEl);
   }
 
+  let refreshInFlight = null;
+  let refreshQueued = false;
+
   async function refreshSnapshot() {
-    hideAdminLoadError();
+    if (refreshInFlight) {
+      refreshQueued = true;
+      return refreshInFlight;
+    }
+
     const { adminToken, accessToken } = getAuthTokens();
     if (!adminToken && !accessToken) return;
 
-    if (loadingBannerEl) loadingBannerEl.hidden = false;
-    setButtonLoading(refreshBtn, true, 'Refreshing...', 'Refresh');
+    refreshInFlight = (async () => {
+      do {
+        refreshQueued = false;
+        hideAdminLoadError();
+        if (loadingBannerEl) loadingBannerEl.hidden = false;
+        setButtonLoading(refreshBtn, true, 'Refreshing...', 'Refresh');
 
-    const { snapshot, error } = await fetchAdminSnapshot({ adminToken, accessToken });
+        const { snapshot, error } = await fetchAdminSnapshot({ adminToken, accessToken });
 
-    if (loadingBannerEl) loadingBannerEl.hidden = true;
-    setButtonLoading(refreshBtn, false, 'Refreshing...', 'Refresh');
+        if (loadingBannerEl) loadingBannerEl.hidden = true;
+        setButtonLoading(refreshBtn, false, 'Refreshing...', 'Refresh');
 
-    if (error || !snapshot) {
-      showAdminLoadError(
-        formatAdminErrorMessage(error, 'load Super Admin dashboard data')
-      );
-      return;
+        if (error || !snapshot) {
+          showAdminLoadError(
+            error?.message ||
+              formatAdminErrorMessage(error, 'load Super Admin dashboard data')
+          );
+          return;
+        }
+
+        appStore.setState({ adminSnapshot: snapshot });
+        renderAdminDashboard();
+      } while (refreshQueued);
+    })();
+
+    try {
+      await refreshInFlight;
+    } finally {
+      refreshInFlight = null;
     }
-
-    appStore.setState({ adminSnapshot: snapshot });
-    renderAdminDashboard();
   }
 
   function getSelectedLearnerId(snapshot) {

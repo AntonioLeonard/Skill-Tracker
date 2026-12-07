@@ -1,8 +1,53 @@
 import { handleCors, jsonResponse } from '../_shared/cors.ts';
 import {
+  classifyDbError,
   resolveWorkingServiceClient,
   verifySuperAdminRequest,
 } from '../_shared/security.ts';
+
+function buildAdminDbErrorResponse(
+  dbErr: { code?: string; message?: string },
+  fallbackMessage: string
+) {
+  const kind = classifyDbError(dbErr);
+  if (kind === 'permission_denied') {
+    return jsonResponse(
+      {
+        error:
+          'Administrative data access is missing server database permissions. Run migration 009_fix_super_admin_permissions.sql and redeploy Edge Functions.',
+        code: 'ADMIN_DB_PERMISSION_DENIED',
+      },
+      500
+    );
+  }
+  if (kind === 'schema_missing') {
+    return jsonResponse(
+      {
+        error:
+          'Administrative monitoring tables or columns are missing. Run migrations 007–009 (or supabase/schema.sql) in Supabase SQL Editor.',
+        code: 'ADMIN_DB_SCHEMA_MISSING',
+      },
+      500
+    );
+  }
+  if (kind === 'invalid_service_key') {
+    return jsonResponse(
+      {
+        error:
+          'Edge Function server API key is invalid or legacy keys are disabled. Configure SB_SECRET_KEY in Supabase Edge Function secrets and redeploy.',
+        code: 'ADMIN_SERVICE_KEY_INVALID',
+      },
+      500
+    );
+  }
+  return jsonResponse(
+    {
+      error: fallbackMessage,
+      code: 'ADMIN_DB_QUERY_ERROR',
+    },
+    500
+  );
+}
 
 Deno.serve(async (req: Request) => {
   const preflight = handleCors(req);
@@ -17,6 +62,13 @@ Deno.serve(async (req: Request) => {
     const authResult = await verifySuperAdminRequest(req, serviceClient);
 
     if (!authResult.authorized) {
+      if (authResult.dbError) {
+        console.error('admin-actions auth DB error:', authResult.dbError);
+        return buildAdminDbErrorResponse(
+          authResult.dbError,
+          'Unable to verify Super Admin permissions in the database.'
+        );
+      }
       const status = authResult.profile && authResult.profile.role !== 'super_admin' ? 403 : 401;
       return jsonResponse({ error: authResult.error || 'Unauthorized.' }, status);
     }
@@ -33,13 +85,25 @@ Deno.serve(async (req: Request) => {
         ? String(body.targetLearnerId)
         : null;
 
-      await serviceClient
+      const { error: upsertErr } = await serviceClient
         .from('monitoring_settings')
         .upsert({
           id: 1,
           target_learner_id: targetLearnerId,
           updated_at: new Date().toISOString(),
         });
+
+      if (upsertErr) {
+        console.error('admin-actions set_monitored_learner error:', upsertErr);
+        const kind = classifyDbError(upsertErr);
+        if (kind === 'query_error') {
+          return jsonResponse({ error: 'Unable to update designated monitored learner.' }, 400);
+        }
+        return buildAdminDbErrorResponse(
+          upsertErr,
+          'Unable to update designated monitored learner.'
+        );
+      }
 
       await serviceClient.from('audit_events').insert({
         actor_user_id: actorUserId,
@@ -161,6 +225,7 @@ Deno.serve(async (req: Request) => {
 
     const firstErr =
       profilesRes.error ||
+      settingsRes.error ||
       skillsRes.error ||
       plansRes.error ||
       weeksRes.error ||
@@ -169,23 +234,23 @@ Deno.serve(async (req: Request) => {
       eventsRes.error;
     if (firstErr) {
       console.error('admin-actions query error:', firstErr);
-      const rawMsg = String(firstErr.message || '').toLowerCase();
-      const isPermDenied =
-        firstErr.code === '42501' || rawMsg.includes('permission denied');
-      return jsonResponse(
-        {
-          error: isPermDenied
-            ? 'Administrative data access is missing server database permissions. Run migration 009_fix_super_admin_permissions.sql and redeploy Edge Functions.'
-            : 'Unable to retrieve administrative records from the database.',
-          code: isPermDenied ? 'ADMIN_DB_PERMISSION_DENIED' : 'ADMIN_DB_QUERY_ERROR',
-        },
-        500
+      return buildAdminDbErrorResponse(
+        firstErr,
+        'Unable to retrieve administrative records from the database.'
       );
     }
 
     // Fallback if login_history hasn't had expires_at / session_status added yet
     let loginHistory = historyRes.data || [];
     if (historyRes.error) {
+      const historyKind = classifyDbError(historyRes.error);
+      if (historyKind === 'permission_denied' || historyKind === 'invalid_service_key') {
+        console.error('admin-actions login_history error:', historyRes.error);
+        return buildAdminDbErrorResponse(
+          historyRes.error,
+          'Unable to retrieve login history from the database.'
+        );
+      }
       const fb = await serviceClient
         .from('login_history')
         .select(
@@ -194,7 +259,11 @@ Deno.serve(async (req: Request) => {
         .order('login_at', { ascending: false })
         .limit(500);
       if (fb.error) {
-        console.error('admin-actions login_history error:', fb.error);
+        console.error('admin-actions login_history fallback error:', fb.error);
+        return buildAdminDbErrorResponse(
+          fb.error,
+          'Unable to retrieve login history from the database.'
+        );
       }
       loginHistory = fb.data || [];
     }

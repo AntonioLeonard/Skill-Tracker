@@ -124,9 +124,14 @@ export async function invokeEdgeFunction(
 
     const data = await response.json().catch(() => null);
     if (!response.ok) {
+      const err = new Error(data?.error || `Request failed (${response.status}).`);
+      err.status = response.status;
+      if (data?.code) {
+        err.code = data.code;
+      }
       return {
         data: null,
-        error: new Error(data?.error || `Request failed (${response.status}).`),
+        error: err,
         status: response.status,
       };
     }

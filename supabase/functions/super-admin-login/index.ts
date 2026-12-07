@@ -1,6 +1,7 @@
 import { handleCors, jsonResponse } from '../_shared/cors.ts';
 import {
   checkRateLimit,
+  classifyDbError,
   clearRateLimit,
   generateOpaqueToken,
   getClientScopeKey,
@@ -175,13 +176,30 @@ Deno.serve(async (req: Request) => {
     });
 
     if (sessionErr) {
-      // If super_admin_sessions table isn't migrated yet, fall back to short-lived HMAC-signed token
-      const tableMissing =
-        sessionErr.code === '42P01' ||
-        sessionErr.code === 'PGRST205' ||
-        String(sessionErr.message || '').includes('does not exist');
-
-      if (!tableMissing) {
+      const kind = classifyDbError(sessionErr);
+      if (kind === 'permission_denied') {
+        console.error('Failed to persist super_admin session (42501):', sessionErr);
+        return jsonResponse(
+          {
+            error:
+              'Super Admin database permissions need to be initialized. Run migration 009_fix_super_admin_permissions.sql and redeploy Edge Functions.',
+            code: 'ADMIN_DB_PERMISSION_DENIED',
+          },
+          500
+        );
+      }
+      if (kind === 'invalid_service_key') {
+        console.error('Failed to persist super_admin session (service key):', sessionErr);
+        return jsonResponse(
+          {
+            error:
+              'Edge Function server API key is invalid or legacy keys are disabled. Configure SB_SECRET_KEY in Supabase Edge Function secrets.',
+            code: 'ADMIN_SERVICE_KEY_INVALID',
+          },
+          500
+        );
+      }
+      if (kind !== 'schema_missing') {
         console.error('Failed to persist super_admin session:', sessionErr);
         return jsonResponse({ error: 'Could not create Super Admin session.' }, 500);
       }

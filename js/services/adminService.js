@@ -8,9 +8,28 @@ export function formatAdminErrorMessage(
   error,
   action = 'load Super Admin dashboard data'
 ) {
+  const code = String(error?.code || '').toUpperCase();
   const raw = String(error?.message || '').toLowerCase();
 
   if (
+    code === 'ADMIN_SERVICE_KEY_INVALID' ||
+    raw.includes('legacy api keys are disabled') ||
+    raw.includes('sb_secret_key')
+  ) {
+    return 'Edge Function server API key is invalid or legacy keys are disabled. Configure SB_SECRET_KEY in Supabase Edge Function secrets and redeploy admin-actions.';
+  }
+
+  if (
+    code === 'ADMIN_DB_SCHEMA_MISSING' ||
+    raw.includes('tables or columns are missing') ||
+    raw.includes('pgrst205') ||
+    raw.includes('42p01')
+  ) {
+    return 'Super Admin database tables are missing. Run migrations 007–009 (or supabase/schema.sql) in Supabase SQL Editor and click Retry.';
+  }
+
+  if (
+    code === 'ADMIN_DB_PERMISSION_DENIED' ||
     raw.includes('permission denied') ||
     raw.includes('42501') ||
     raw.includes('row-level security') ||
@@ -32,7 +51,8 @@ export function formatAdminErrorMessage(
   if (
     raw.includes('failed to fetch') ||
     raw.includes('network') ||
-    raw.includes('could not reach server')
+    raw.includes('could not reach server') ||
+    raw.includes('unable to reach the server')
   ) {
     return 'Unable to reach the server verification function. Check your connection and ensure Supabase Edge Functions are deployed.';
   }

@@ -1,6 +1,6 @@
 -- ==========================================================================
 -- Skill Tracker — Complete Consolidated Supabase PostgreSQL Schema
--- Includes Migrations 001 through 005 (Tables, RLS Policies, Triggers & Realtime)
+-- Includes Migrations 001 through 009 (Tables, RLS Policies, Triggers, Realtime & Permissions)
 -- ==========================================================================
 -- Execute this file once in Supabase Dashboard -> SQL Editor.
 
@@ -1054,9 +1054,30 @@ alter table public.login_history
   add column if not exists expires_at timestamptz,
   add column if not exists session_status text not null default 'active';
 
+-- ==========================================================================
+-- Migration 009: Keep RLS Enabled, Block anon Table Access, Restore service_role
+-- ==========================================================================
+revoke all privileges on table public.profiles from anon;
+revoke all privileges on table public.skills from anon;
+revoke all privileges on table public.learning_plans from anon;
+revoke all privileges on table public.plan_weeks from anon;
+revoke all privileges on table public.learning_tasks from anon;
+revoke all privileges on table public.daily_learning_logs from anon;
+revoke all privileges on table public.monitoring_settings from anon;
+revoke all privileges on table public.login_history from anon;
+revoke all privileges on table public.audit_events from anon;
+revoke all privileges on table public.professor_sessions from anon;
+revoke all privileges on table public.super_admin_sessions from anon;
+revoke all privileges on table public.auth_rate_limits from anon;
+
 grant usage on schema public to anon, authenticated, service_role;
 grant all privileges on all tables in schema public to service_role;
 grant all privileges on all sequences in schema public to service_role;
 grant all privileges on all functions in schema public to service_role;
+
+alter default privileges in schema public
+  grant all privileges on tables to service_role;
+alter default privileges in schema public
+  grant all privileges on sequences to service_role;
 
 notify pgrst, 'reload schema';

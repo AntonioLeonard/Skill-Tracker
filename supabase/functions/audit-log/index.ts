@@ -35,7 +35,11 @@ Deno.serve(async (req: Request) => {
       return jsonResponse({ logged: true });
     }
 
-    const { user, profile, error } = await verifyAuthenticatedUser(req, serviceClient);
+    const { user, profile, error, dbError } = await verifyAuthenticatedUser(req, serviceClient);
+    if (dbError) {
+      console.error('audit-log profile DB error:', dbError);
+      return jsonResponse({ error: 'Database permission error while verifying user profile.' }, 500);
+    }
     if (error || !user || !profile) {
       return jsonResponse({ error: error || 'Unauthorized.' }, 401);
     }

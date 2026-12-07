@@ -1,9 +1,54 @@
 import { handleCors, jsonResponse } from '../_shared/cors.ts';
 import {
+  classifyDbError,
   resolveWorkingServiceClient,
   verifyAuthenticatedUser,
   verifyProfessorToken,
 } from '../_shared/security.ts';
+
+function buildDbErrorResponse(
+  dbErr: { code?: string; message?: string },
+  fallbackMessage: string
+) {
+  const kind = classifyDbError(dbErr);
+  if (kind === 'permission_denied') {
+    return jsonResponse(
+      {
+        error:
+          'Professor monitoring is missing server database permissions. Run migration 009_fix_super_admin_permissions.sql and redeploy Edge Functions.',
+        code: 'PROFESSOR_DB_PERMISSION_DENIED',
+      },
+      500
+    );
+  }
+  if (kind === 'schema_missing') {
+    return jsonResponse(
+      {
+        error:
+          'Professor monitoring tables or columns are missing. Run migrations 007–009 (or supabase/schema.sql) in Supabase SQL Editor.',
+        code: 'PROFESSOR_DB_SCHEMA_MISSING',
+      },
+      500
+    );
+  }
+  if (kind === 'invalid_service_key') {
+    return jsonResponse(
+      {
+        error:
+          'Edge Function server API key is invalid or legacy keys are disabled. Configure SB_SECRET_KEY in Supabase Edge Function secrets and redeploy.',
+        code: 'PROFESSOR_SERVICE_KEY_INVALID',
+      },
+      500
+    );
+  }
+  return jsonResponse(
+    {
+      error: fallbackMessage,
+      code: 'PROFESSOR_DB_QUERY_ERROR',
+    },
+    500
+  );
+}
 
 Deno.serve(async (req: Request) => {
   const preflight = handleCors(req);
@@ -27,29 +72,72 @@ Deno.serve(async (req: Request) => {
       }
     }
 
-    const profToken = req.headers.get('x-professor-token') || '';
-    let authorized = false;
+    const profToken = (req.headers.get('x-professor-token') || '').trim();
 
     if (profToken) {
-      const { session } = await verifyProfessorToken(profToken, serviceClient);
-      if (session) authorized = true;
+      const { session, error: tokenErr, dbError } = await verifyProfessorToken(
+        profToken,
+        serviceClient
+      );
+      if (dbError) {
+        console.error('professor-monitor token DB error:', dbError);
+        return buildDbErrorResponse(
+          dbError,
+          'Unable to verify professor session due to a database error.'
+        );
+      }
+      if (!session) {
+        return jsonResponse(
+          { error: tokenErr || 'Invalid or expired professor session.' },
+          401
+        );
+      }
     } else {
-      const { profile } = await verifyAuthenticatedUser(req, serviceClient);
-      if (profile && (profile.role === 'professor' || profile.role === 'super_admin')) {
-        authorized = true;
+      const { user, profile, error: authErr, dbError } = await verifyAuthenticatedUser(
+        req,
+        serviceClient
+      );
+      if (dbError) {
+        console.error('professor-monitor profile DB error:', dbError);
+        return buildDbErrorResponse(
+          dbError,
+          'Unable to verify professor profile due to a database error.'
+        );
+      }
+      if (!user || !profile) {
+        return jsonResponse(
+          { error: authErr || 'Invalid or expired professor session.' },
+          401
+        );
+      }
+      if (profile.account_status !== 'active') {
+        return jsonResponse(
+          { error: authErr || 'Account is suspended.' },
+          403
+        );
+      }
+      if (profile.role !== 'professor' && profile.role !== 'super_admin') {
+        return jsonResponse(
+          { error: 'Professor authorization is required to access monitoring data.' },
+          403
+        );
       }
     }
 
-    if (!authorized) {
-      return jsonResponse({ error: 'Unauthorized professor monitoring session.' }, 401);
-    }
-
     // Resolve designated monitored learner
-    const { data: setting } = await serviceClient
+    const { data: setting, error: settingErr } = await serviceClient
       .from('monitoring_settings')
       .select('target_learner_id')
       .eq('id', 1)
       .maybeSingle();
+
+    if (settingErr) {
+      console.error('professor-monitor monitoring_settings lookup error:', settingErr);
+      return buildDbErrorResponse(
+        settingErr,
+        'Unable to load monitoring settings from the database.'
+      );
+    }
 
     let learnerId = setting?.target_learner_id || null;
     if (!learnerId) {
@@ -62,7 +150,10 @@ Deno.serve(async (req: Request) => {
         .maybeSingle();
       if (flErr) {
         console.error('professor-monitor profiles lookup error:', flErr);
-        return jsonResponse({ error: 'Unable to load monitored learner profile.' }, 500);
+        return buildDbErrorResponse(
+          flErr,
+          'Unable to load monitored learner profile from the database.'
+        );
       }
       learnerId = firstLearner?.id || null;
     }
@@ -127,10 +218,14 @@ Deno.serve(async (req: Request) => {
       plansRes.error ||
       weeksRes.error ||
       tasksRes.error ||
-      logsRes.error;
+      logsRes.error ||
+      eventsRes.error;
     if (firstErr) {
       console.error('professor-monitor query error:', firstErr);
-      return jsonResponse({ error: 'Unable to retrieve monitoring records from the database.' }, 500);
+      return buildDbErrorResponse(
+        firstErr,
+        'Unable to retrieve monitoring records from the database.'
+      );
     }
 
     return jsonResponse({

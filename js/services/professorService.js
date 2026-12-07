@@ -1,113 +1,127 @@
-import { getSupabaseClient } from './supabaseClient.js';
 import { invokeEdgeFunction } from './roleAuthService.js';
+
+function formatProfessorMonitoringError(error, status = 0) {
+  const code = String(error?.code || '').toUpperCase();
+  const rawMessage = String(error?.message || '').trim();
+  const lower = rawMessage.toLowerCase();
+
+  let message = rawMessage || 'Unable to load professor monitoring snapshot.';
+
+  if (status === 401) {
+    if (lower.includes('expired') && lower.includes('invalid')) {
+      message = rawMessage;
+    } else if (lower.includes('expired')) {
+      message = 'Professor session is invalid or has expired. Please sign in again.';
+    } else if (lower.includes('signed out') || lower.includes('revoked')) {
+      message =
+        'Professor session is invalid or expired because it has been signed out. Please sign in again.';
+    } else if (
+      !rawMessage ||
+      lower === 'unauthorized' ||
+      lower === 'unauthorized professor monitoring session.' ||
+      /^request failed \(401\)\.?$/.test(lower)
+    ) {
+      message = 'Professor session is invalid or expired. Please sign in again.';
+    } else {
+      message = `Professor session is invalid or expired: ${rawMessage}`;
+    }
+  } else if (status === 403) {
+    if (lower.includes('not authorized')) {
+      message = rawMessage;
+    } else if (
+      !rawMessage ||
+      lower === 'forbidden' ||
+      /^request failed \(403\)\.?$/.test(lower)
+    ) {
+      message = 'Professor is not authorized to access monitoring data.';
+    } else {
+      message = `Professor is not authorized: ${rawMessage}`;
+    }
+  } else if (status >= 500) {
+    if (
+      code === 'PROFESSOR_SERVICE_KEY_INVALID' ||
+      lower.includes('legacy api keys are disabled') ||
+      lower.includes('sb_secret_key')
+    ) {
+      message =
+        'Edge Function server API key is invalid or legacy keys are disabled. Configure SB_SECRET_KEY in Supabase Edge Function secrets and redeploy professor-monitor.';
+    } else if (
+      code === 'PROFESSOR_DB_SCHEMA_MISSING' ||
+      lower.includes('tables or columns are missing')
+    ) {
+      message =
+        'Professor monitoring database tables are missing. Run migrations 007–009 (or supabase/schema.sql) in Supabase SQL Editor.';
+    } else if (
+      code === 'PROFESSOR_DB_PERMISSION_DENIED' ||
+      lower.includes('permission denied') ||
+      lower.includes('42501') ||
+      lower.includes('missing server database permissions')
+    ) {
+      message =
+        'Server database permission error while loading professor monitoring data. Ensure migration 009_fix_super_admin_permissions.sql has been applied and professor-monitor Edge Function is deployed.';
+    } else if (rawMessage && !/^request failed \(\d+\)\.?$/.test(lower)) {
+      message = `Server/database error: ${rawMessage}`;
+    } else {
+      message =
+        'A server/database error occurred while loading professor monitoring data. Please try again.';
+    }
+  }
+
+  const formatted = new Error(message);
+  if (status) {
+    formatted.status = status;
+  }
+  if (code) {
+    formatted.code = code;
+  }
+  return formatted;
+}
 
 /**
  * Strictly read-only Professor Monitoring service.
- * Exposes NO write/create/update/delete operations.
+ * Exposes NO write/create/update/delete operations and retrieves data
+ * exclusively through the authenticated `professor-monitor` Edge Function.
  */
 export async function fetchProfessorMonitoringSnapshot(
-  { professorToken = '', accessToken = '', clientOverride = null, fetchImpl = globalThis.fetch } = {}
+  { professorToken = '', accessToken = '', fetchImpl = globalThis.fetch } = {}
 ) {
-  if (professorToken) {
-    const { data, error } = await invokeEdgeFunction(
-      'professor-monitor',
-      {
-        method: 'POST',
-        professorToken,
-        body: { action: 'snapshot' },
-      },
-      fetchImpl
+  const cleanProfessorToken = String(professorToken || '').trim();
+  const cleanAccessToken = String(accessToken || '').trim();
+
+  if (!cleanProfessorToken && !cleanAccessToken) {
+    const err = new Error(
+      'Professor session is invalid or missing. Please sign in again.'
     );
-
-    if (error) {
-      return { snapshot: null, error };
-    }
-    return { snapshot: data, error: null };
-  }
-
-  // Individual Professor Supabase Auth account (read-only via RLS)
-  if (accessToken) {
-    const edgeRes = await invokeEdgeFunction(
-      'professor-monitor',
-      {
-        method: 'POST',
-        accessToken,
-        body: { action: 'snapshot' },
-      },
-      fetchImpl
-    );
-    if (!edgeRes.error && edgeRes.data) {
-      return { snapshot: edgeRes.data, error: null };
-    }
-  }
-
-  const client = clientOverride || getSupabaseClient();
-  if (!client) {
+    err.status = 401;
     return {
       snapshot: null,
-      error: new Error('Supabase client is not initialized.'),
+      error: err,
     };
   }
 
-  try {
-    const [profilesRes, skillsRes, plansRes, weeksRes, tasksRes, logsRes, eventsRes] =
-      await Promise.all([
-        client
-          .from('profiles')
-          .select('id, full_name, email, learning_focus, weekly_goal_hours, created_at, updated_at')
-          .limit(1)
-          .maybeSingle(),
-        client
-          .from('skills')
-          .select('id, user_id, name, category, current_level, target_level, start_date, target_date, objective, status, progress_percentage, created_at, updated_at')
-          .order('created_at', { ascending: false }),
-        client
-          .from('learning_plans')
-          .select('id, user_id, skill_id, title, start_date, target_date, objective, created_at, updated_at')
-          .order('created_at', { ascending: false }),
-        client
-          .from('plan_weeks')
-          .select('id, plan_id, user_id, week_number, title, objective, topics, created_at, updated_at')
-          .order('week_number', { ascending: true }),
-        client
-          .from('learning_tasks')
-          .select('id, plan_id, user_id, skill_id, week_number, title, description, planned_date, deadline, priority, status, created_at, updated_at')
-          .order('deadline', { ascending: true }),
-        client
-          .from('daily_learning_logs')
-          .select('id, user_id, skill_id, task_id, log_date, topic_learned, duration_minutes, summary, difficulties, resource_url, evidence_url, task_status, created_at, updated_at')
-          .order('log_date', { ascending: false })
-          .order('created_at', { ascending: false }),
-        client
-          .from('audit_events')
-          .select('id, actor_user_id, actor_role, actor_display_name, event_type, related_record_id, event_description, created_at')
-          .order('created_at', { ascending: false })
-          .limit(40),
-      ]);
+  const authOptions = cleanProfessorToken
+    ? { professorToken: cleanProfessorToken }
+    : { accessToken: cleanAccessToken };
 
-    const firstError =
-      skillsRes.error ||
-      plansRes.error ||
-      weeksRes.error ||
-      tasksRes.error ||
-      logsRes.error;
-    if (firstError) {
-      return { snapshot: null, error: firstError };
-    }
+  const edgeRes = await invokeEdgeFunction(
+    'professor-monitor',
+    {
+      method: 'POST',
+      ...authOptions,
+      body: { action: 'snapshot' },
+    },
+    fetchImpl
+  );
 
+  if (edgeRes.error || !edgeRes.data) {
     return {
-      snapshot: {
-        learner: profilesRes.data || null,
-        skills: skillsRes.data || [],
-        plans: plansRes.data || [],
-        weeks: weeksRes.data || [],
-        tasks: tasksRes.data || [],
-        dailyLogs: logsRes.data || [],
-        activities: eventsRes.data || [],
-      },
-      error: null,
+      snapshot: null,
+      error: formatProfessorMonitoringError(
+        edgeRes.error || new Error('Unable to load professor monitoring snapshot.'),
+        edgeRes.status
+      ),
     };
-  } catch (error) {
-    return { snapshot: null, error };
   }
+
+  return { snapshot: edgeRes.data, error: null };
 }

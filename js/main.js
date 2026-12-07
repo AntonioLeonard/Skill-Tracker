@@ -410,6 +410,7 @@ async function bootstrap() {
     await adminController.refreshSnapshot();
 
     await subscribeToSuperAdminMonitoring({
+      includePostgresChanges: false,
       onTableChange: () => {
         adminController.refreshSnapshot();
       },
@@ -441,6 +442,7 @@ async function bootstrap() {
     await professorController.refreshSnapshot();
 
     await subscribeToProfessorMonitoring({
+      includePostgresChanges: false,
       onUpdate: () => {
         professorController.refreshSnapshot();
       },

@@ -203,7 +203,7 @@ export async function unsubscribeFromMonitoringChannels() {
  * Subscribes Professor monitoring dashboard to real-time learner updates.
  */
 export async function subscribeToProfessorMonitoring(
-  { onUpdate, onStatusChange } = {},
+  { onUpdate, onStatusChange, includePostgresChanges = true } = {},
   clientOverride = null
 ) {
   const client = clientOverride || getSupabaseClient();
@@ -220,15 +220,17 @@ export async function subscribeToProfessorMonitoring(
     onUpdate?.('broadcast', payload);
   });
 
-  // Also subscribe to postgres_changes (active for individual professor Auth sessions)
-  for (const table of REALTIME_TABLES) {
-    ch.on(
-      'postgres_changes',
-      { event: '*', schema: 'public', table },
-      (payload) => {
-        onUpdate?.(table, payload);
-      }
-    );
+  // Subscribe to postgres_changes only for authenticated Supabase Auth sessions
+  if (includePostgresChanges) {
+    for (const table of REALTIME_TABLES) {
+      ch.on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table },
+        (payload) => {
+          onUpdate?.(table, payload);
+        }
+      );
+    }
   }
 
   monitoringChannel = ch;
@@ -254,7 +256,7 @@ export async function subscribeToProfessorMonitoring(
  * Subscribes Super Admin dashboard to real-time user, audit, login, and learning updates.
  */
 export async function subscribeToSuperAdminMonitoring(
-  { onTableChange, onStatusChange } = {},
+  { onTableChange, onStatusChange, includePostgresChanges = true } = {},
   clientOverride = null
 ) {
   const client = clientOverride || getSupabaseClient();
@@ -267,14 +269,16 @@ export async function subscribeToSuperAdminMonitoring(
   onStatusChange?.('connecting');
 
   const ch = client.channel(MONITORING_CHANNEL_NAME);
-  for (const table of ADMIN_REALTIME_TABLES) {
-    ch.on(
-      'postgres_changes',
-      { event: '*', schema: 'public', table },
-      (payload) => {
-        onTableChange?.(table, payload);
-      }
-    );
+  if (includePostgresChanges) {
+    for (const table of ADMIN_REALTIME_TABLES) {
+      ch.on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table },
+        (payload) => {
+          onTableChange?.(table, payload);
+        }
+      );
+    }
   }
   ch.on('broadcast', { event: 'learner_activity' }, (payload) => {
     onTableChange?.('broadcast', payload);

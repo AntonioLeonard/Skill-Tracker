@@ -2,6 +2,7 @@ import {
   qs,
   qsa,
   setBadge,
+  setButtonLoading,
   setText,
   showAlert,
   hideAlert,
@@ -194,6 +195,7 @@ function renderBarChart(containerEl, series, barColor, latestColor) {
  */
 export function initProfessorController({ onLogout } = {}) {
   const alertEl = qs('#prof-alert');
+  const refreshBtn = qs('#prof-refresh-btn');
   const logoutBtn = qs('#prof-logout-btn');
 
   // Filter controls
@@ -213,25 +215,46 @@ export function initProfessorController({ onLogout } = {}) {
   const historyTypeFilter = qs('#prof-history-type');
   const historyClearBtn = qs('#prof-history-clear-btn');
 
-  async function refreshSnapshot() {
-    hideAlert(alertEl);
-    const { professorSession, session } = appStore.getState();
-    const { snapshot, error } = await fetchProfessorMonitoringSnapshot({
-      professorToken: professorSession?.token || '',
-      accessToken: session?.access_token || '',
-    });
+  let refreshInFlight = null;
+  let refreshQueued = false;
 
-    if (error || !snapshot) {
-      showAlert(
-        alertEl,
-        error?.message || 'Unable to load monitoring snapshot.',
-        'error'
-      );
-      return;
+  async function refreshSnapshot() {
+    if (refreshInFlight) {
+      refreshQueued = true;
+      return refreshInFlight;
     }
 
-    appStore.setState({ professorSnapshot: snapshot });
-    renderProfessorDashboard();
+    refreshInFlight = (async () => {
+      do {
+        refreshQueued = false;
+        hideAlert(alertEl);
+        setButtonLoading(refreshBtn, true, 'Refreshing...', 'Refresh');
+        const { professorSession, session } = appStore.getState();
+        const { snapshot, error } = await fetchProfessorMonitoringSnapshot({
+          professorToken: professorSession?.token || '',
+          accessToken: session?.access_token || '',
+        });
+        setButtonLoading(refreshBtn, false, 'Refreshing...', 'Refresh');
+
+        if (error || !snapshot) {
+          showAlert(
+            alertEl,
+            error?.message || 'Unable to load monitoring snapshot.',
+            'error'
+          );
+          return;
+        }
+
+        appStore.setState({ professorSnapshot: snapshot });
+        renderProfessorDashboard();
+      } while (refreshQueued);
+    })();
+
+    try {
+      await refreshInFlight;
+    } finally {
+      refreshInFlight = null;
+    }
   }
 
   function syncSkillFilters(skills) {
@@ -876,6 +899,7 @@ export function initProfessorController({ onLogout } = {}) {
     }
   }
 
+  refreshBtn?.addEventListener('click', () => refreshSnapshot());
   logoutBtn?.addEventListener('click', () => onLogout?.());
   skillFilter?.addEventListener('change', renderProfessorDashboard);
   plansSkillFilter?.addEventListener('change', renderProfessorDashboard);
