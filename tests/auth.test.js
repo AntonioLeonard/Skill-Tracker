@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 
 import {
   registerWithEmail,
+  getEmailConfirmationRedirectUrl,
   loginWithEmail,
   logout,
   sendPasswordReset,
@@ -218,6 +219,26 @@ function createMockSupabaseEnvironment() {
 
   return { createClientInstance };
 }
+
+test('Email confirmation redirects to the current deployed app URL, not localhost', async () => {
+  const originalWindow = globalThis.window;
+  globalThis.window = {
+    location: {
+      href: 'https://antonioleonard.github.io/Skill-Tracker/#/register',
+      origin: 'https://antonioleonard.github.io',
+    },
+  };
+
+  try {
+    assert.equal(
+      getEmailConfirmationRedirectUrl(),
+      'https://antonioleonard.github.io/Skill-Tracker/'
+    );
+  } finally {
+    if (originalWindow === undefined) delete globalThis.window;
+    else globalThis.window = originalWindow;
+  }
+});
 
 test('Form validators enforce required fields and meaningful errors', () => {
   const badRegister = validateRegisterForm({

@@ -38,6 +38,23 @@ export function formatAuthError(error) {
   return error.message || 'Authentication request failed. Please try again.';
 }
 
+/**
+ * Uses the currently loaded app URL for email confirmation.
+ * This is important for path-based hosting such as GitHub Pages
+ * (https://owner.github.io/repository/), where Supabase must not fall
+ * back to a stale localhost Site URL.
+ */
+export function getEmailConfirmationRedirectUrl() {
+  if (typeof window === 'undefined' || !window.location?.origin) {
+    return undefined;
+  }
+
+  const url = new URL(window.location.href);
+  url.search = '';
+  url.hash = '';
+  return url.toString();
+}
+
 function requireClient(clientOverride) {
   const client = clientOverride || getSupabaseClient();
   if (!client) {
@@ -71,6 +88,11 @@ export async function registerWithEmail(
         data: {
           full_name: fullName.trim(),
         },
+        // Explicitly return to this deployment after email confirmation.
+        // Supabase will reject it unless the exact URL is in Auth > URL Configuration.
+        ...(getEmailConfirmationRedirectUrl()
+          ? { emailRedirectTo: getEmailConfirmationRedirectUrl() }
+          : {}),
       },
     });
 
