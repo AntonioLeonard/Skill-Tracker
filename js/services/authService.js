@@ -45,9 +45,22 @@ export function formatAuthError(error) {
  * back to a stale localhost Site URL.
  */
 export function getEmailConfirmationRedirectUrl() {
+  const productionUrl = 'https://antonioleonard.github.io/Skill-Tracker/';
+
   if (typeof window === 'undefined' || !window.location?.origin) {
-    return undefined;
+    return productionUrl;
   }
+
+  const currentOrigin = window.location.origin;
+  const isLocalDevelopment =
+    currentOrigin === 'http://localhost' ||
+    currentOrigin.startsWith('http://localhost:') ||
+    currentOrigin === 'http://127.0.0.1' ||
+    currentOrigin.startsWith('http://127.0.0.1:');
+
+  // A confirmation email may be opened on a different device. Never send
+  // a mobile user back to the developer's localhost server.
+  if (isLocalDevelopment) return productionUrl;
 
   const url = new URL(window.location.href);
   url.search = '';
