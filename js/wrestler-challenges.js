@@ -96,6 +96,7 @@ function renderCardStatus() {
   const userId = userIdFromState(state);
   document.querySelectorAll('[data-challenge-id]').forEach(card => {
     const id = card.dataset.challengeId;
+    const challenge = CHALLENGES[id];
     const row = challengeRows[id];
     let status = card.querySelector('.arena-roster-card__status');
     if (!status) {
@@ -105,9 +106,33 @@ function renderCardStatus() {
     }
     if (!userId) status.textContent = 'SIGN IN TO ACCEPT';
     else if (!row) status.textContent = 'VIEW CHALLENGE ↗';
-    else if (row.status === 'active') status.textContent = 'CHALLENGE IN PROGRESS';
-    else if (row.status === 'completed') status.textContent = 'MEDAL EARNED ✓';
+    else if (row.status === 'active') {
+      const p = calculateProgress(challenge, row, state);
+      status.textContent = 'IN PROGRESS · ' + Math.min(p.value, challenge.target) + '/' + challenge.target;
+    } else if (row.status === 'completed') status.textContent = 'MEDAL EARNED ✓';
     else status.textContent = 'CHALLENGE EXPIRED · RETRY';
+  });
+
+  const tracker = $('#arena-active-challenge');
+  if (!tracker) return;
+  const activeRows = rowsForUser(userId).filter(row => row.status === 'active' || row.status === 'completed');
+  if (!userId || !activeRows.length) {
+    tracker.hidden = true;
+    tracker.replaceChildren();
+    return;
+  }
+  tracker.hidden = false;
+  tracker.innerHTML = '<div class="arena-active-challenge__heading"><div><span class="arena-kicker">YOUR SIDE QUESTS</span><h4>Challenge tracker</h4><p>Live progress from your saved learning records.</p></div><span class="arena-unlocked-count">' + activeRows.length + ' ACTIVE / COMPLETED</span></div><div class="arena-active-challenge__grid"></div>';
+  const grid = $('.arena-active-challenge__grid', tracker);
+  activeRows.forEach(row => {
+    const challenge = CHALLENGES[row.challenge_id];
+    const progress = calculateProgress(challenge, row, state);
+    const done = row.status === 'completed';
+    const percent = Math.min(100, Math.round(progress.value / challenge.target * 100));
+    const card = document.createElement('article');
+    card.className = 'arena-sidequest-card' + (done ? ' is-completed' : '');
+    card.innerHTML = '<div class="arena-sidequest-card__top"><strong>' + escapeHtml(challenge.name) + '</strong><span>' + (done ? 'MEDAL EARNED ✓' : percent + '%') + '</span></div><h5>' + escapeHtml(challenge.title) + '</h5><div class="wrestler-challenge-progress__track"><span style="width:' + percent + '%"></span></div><div class="wrestler-challenge-progress__meta"><span>' + escapeHtml(progressLabel(challenge, progress)) + '</span><span>' + (done ? 'Completed' : 'Ends ' + new Date(row.ends_at).toLocaleDateString()) + '</span></div><button type="button" class="arena-sidequest-card__open" data-open-challenge="' + challenge.id + '">OPEN CHALLENGE ↗</button>';
+    grid.append(card);
   });
 }
 
@@ -280,6 +305,12 @@ document.addEventListener('DOMContentLoaded', () => {
       const id = card.dataset.challengeId;
       activeChallenge = id;
       renderChallengeDialog(CHALLENGES[id], challengeRows[id] || null);
+      return;
+    }
+    const open = event.target.closest('[data-open-challenge]');
+    if (open) {
+      activeChallenge = open.dataset.openChallenge;
+      renderChallengeDialog(CHALLENGES[activeChallenge], challengeRows[activeChallenge] || null);
       return;
     }
     const accept = event.target.closest('[data-accept-challenge]');
