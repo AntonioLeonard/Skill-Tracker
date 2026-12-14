@@ -218,12 +218,14 @@ export function initProfessorController({ onLogout } = {}) {
   let refreshInFlight = null;
   let refreshQueued = false;
   let selectedLearnerId = null;
+  let queuedLearnerId = null;
   let selectedCalendarDate = null;
   let calendarMonth = new Date();
 
   async function refreshSnapshot(learnerId = selectedLearnerId) {
     if (refreshInFlight) {
       refreshQueued = true;
+      queuedLearnerId = learnerId || null;
       return refreshInFlight;
     }
 
@@ -233,10 +235,12 @@ export function initProfessorController({ onLogout } = {}) {
         hideAlert(alertEl);
         setButtonLoading(refreshBtn, true, 'Refreshing...', 'Refresh');
         const { professorSession, session } = appStore.getState();
+        const targetLearnerId = queuedLearnerId ?? learnerId;
+        queuedLearnerId = null;
         const { snapshot, error } = await fetchProfessorMonitoringSnapshot({
           professorToken: professorSession?.token || '',
           accessToken: session?.access_token || '',
-          learnerId: learnerId || '',
+          learnerId: targetLearnerId || '',
         });
         setButtonLoading(refreshBtn, false, 'Refreshing...', 'Refresh');
 
