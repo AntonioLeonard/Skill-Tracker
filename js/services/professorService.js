@@ -83,7 +83,7 @@ function formatProfessorMonitoringError(error, status = 0) {
  * exclusively through the authenticated `professor-monitor` Edge Function.
  */
 export async function fetchProfessorMonitoringSnapshot(
-  { professorToken = '', accessToken = '', fetchImpl = globalThis.fetch } = {}
+  { professorToken = '', accessToken = '', learnerId = '', fetchImpl = globalThis.fetch } = {}
 ) {
   const cleanProfessorToken = String(professorToken || '').trim();
   const cleanAccessToken = String(accessToken || '').trim();
@@ -108,7 +108,7 @@ export async function fetchProfessorMonitoringSnapshot(
     {
       method: 'POST',
       ...authOptions,
-      body: { action: 'snapshot' },
+      body: { action: 'snapshot', ...(learnerId ? { learnerId } : {}) },
     },
     fetchImpl
   );
