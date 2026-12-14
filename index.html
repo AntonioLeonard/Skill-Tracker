@@ -21,6 +21,7 @@
     <link rel="stylesheet" href="./css/components.css" />
     <link rel="stylesheet" href="./css/arena-theme.css" />
     <link rel="stylesheet" href="./css/road-to-glory.css" />
+    <link rel="stylesheet" href="./css/wrestler-challenges.css" />
     <link rel="stylesheet" href="./css/animations.css" />
   </head>
   <body>
@@ -829,24 +830,25 @@
                   <p>Four legendary mindsets to bring into every study session.</p>
                 </div>
               </div>
-              <div class="arena-roster">
-                <article class="arena-roster-card arena-roster-card--taker">
-                  <div class="arena-roster-card__portrait" aria-hidden="true"><span>☠</span></div>
-                  <div><strong>THE UNDERTAKER</strong><small>THE PHENOM · DISCIPLINE</small></div>
-                </article>
-                <article class="arena-roster-card arena-roster-card--cena">
-                  <div class="arena-roster-card__portrait" aria-hidden="true"><span>U C</span></div>
-                  <div><strong>JOHN CENA</strong><small>NEVER GIVE UP · CONSISTENCY</small></div>
-                </article>
-                <article class="arena-roster-card arena-roster-card--roman">
-                  <div class="arena-roster-card__portrait" aria-hidden="true"><span>☼</span></div>
-                  <div><strong>ROMAN REIGNS</strong><small>THE TRIBAL CHIEF · FOCUS</small></div>
-                </article>
-                <article class="arena-roster-card arena-roster-card--cody">
-                  <div class="arena-roster-card__portrait" aria-hidden="true"><span>★</span></div>
-                  <div><strong>CODY RHODES</strong><small>FINISH THE STORY · AMBITION</small></div>
-                </article>
+              <div class="arena-roster" id="arena-roster">
+                <button type="button" class="arena-roster-card arena-roster-card--taker" data-challenge-id="undertaker" aria-label="Open The Undertaker discipline challenge">
+                  <span class="arena-roster-card__portrait" aria-hidden="true">☠</span>
+                  <span class="arena-roster-card__copy"><strong>THE UNDERTAKER</strong><small>THE PHENOM · DISCIPLINE</small><span class="arena-roster-card__cta">VIEW CHALLENGE ↗</span></span>
+                </button>
+                <button type="button" class="arena-roster-card arena-roster-card--cena" data-challenge-id="cena" aria-label="Open John Cena hustle challenge">
+                  <span class="arena-roster-card__portrait" aria-hidden="true">U C</span>
+                  <span class="arena-roster-card__copy"><strong>JOHN CENA</strong><small>NEVER GIVE UP · CONSISTENCY</small><span class="arena-roster-card__cta">VIEW CHALLENGE ↗</span></span>
+                </button>
+                <button type="button" class="arena-roster-card arena-roster-card--roman" data-challenge-id="roman" aria-label="Open Roman Reigns focus challenge">
+                  <span class="arena-roster-card__portrait" aria-hidden="true">☼</span>
+                  <span class="arena-roster-card__copy"><strong>ROMAN REIGNS</strong><small>THE TRIBAL CHIEF · FOCUS</small><span class="arena-roster-card__cta">VIEW CHALLENGE ↗</span></span>
+                </button>
+                <button type="button" class="arena-roster-card arena-roster-card--cody" data-challenge-id="cody" aria-label="Open Cody Rhodes finish the story challenge">
+                  <span class="arena-roster-card__portrait" aria-hidden="true">★</span>
+                  <span class="arena-roster-card__copy"><strong>CODY RHODES</strong><small>FINISH THE STORY · AMBITION</small><span class="arena-roster-card__cta">VIEW CHALLENGE ↗</span></span>
+                </button>
               </div>
+              <section id="arena-active-challenge" class="arena-active-challenge" hidden aria-live="polite"></section>
               <p class="arena-roster-note">Wrestling-inspired fan experience. Not affiliated with or endorsed by WWE or the performers.</p>
             </section>
 
@@ -4222,5 +4224,6 @@
     <script type="module" src="./js/theme-toggle.js"></script>
     <script type="module" src="./js/main.js"></script>
     <script type="module" src="./js/road-to-glory.js"></script>
+    <script type="module" src="./js/wrestler-challenges.js"></script>
   </body>
 </html>

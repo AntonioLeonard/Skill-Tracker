@@ -1,0 +1,36 @@
+/* Interactive wrestler cards and challenge tracker */
+.arena-roster-card{appearance:none;width:100%;text-align:left;cursor:pointer;font:inherit;transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease}
+.arena-roster-card:hover,.arena-roster-card:focus-visible{transform:translateY(-5px);border-color:rgba(238,190,88,.8);box-shadow:0 16px 38px rgba(0,0,0,.34),0 0 24px rgba(229,182,79,.13);outline:none}
+.arena-roster-card__copy{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.arena-roster-card__cta,.arena-roster-card__status{display:inline-flex;margin-top:9px;color:#f0c66a;font-size:9px;font-weight:900;letter-spacing:.12em}
+.arena-roster-card__status{position:absolute;top:12px;right:12px;padding:6px 8px;border:1px solid rgba(229,182,79,.35);border-radius:30px;background:rgba(9,10,14,.7);font-size:8px}
+.arena-active-challenge{margin-top:16px;padding:15px 18px;border:1px solid var(--rtg-line);border-radius:12px;background:var(--rtg-panel)}
+.wrestler-challenge-dialog{width:min(560px,calc(100% - 28px));max-width:560px;max-height:min(90vh,800px);padding:0;overflow:auto;border:1px solid rgba(229,182,79,.55);border-radius:20px;background:#101219;color:#f7f1e8;box-shadow:0 30px 100px rgba(0,0,0,.65)}
+.wrestler-challenge-dialog::backdrop{background:rgba(0,0,0,.78);backdrop-filter:blur(9px)}
+.wrestler-challenge-dialog__dismiss{position:sticky;top:0;z-index:2;display:flex;justify-content:flex-end;height:0;margin:0;padding:10px 12px 0}
+.wrestler-challenge-close{display:grid;place-items:center;width:34px;height:34px;border:1px solid rgba(229,182,79,.35);border-radius:50%;background:#171a22;color:#f5d78c;font-size:24px;cursor:pointer}
+.wrestler-challenge-panel{padding:35px clamp(22px,5vw,38px) 32px;background:radial-gradient(ellipse at 50% 0,rgba(229,182,79,.18),transparent 42%),linear-gradient(145deg,#151923,#0c0e14)}
+.wrestler-challenge-hero-icon{display:grid;place-items:center;width:94px;height:94px;margin:20px auto 12px;border:2px ridge #e9bd65;border-radius:50%;background:radial-gradient(circle,#4d3a23,#16131a 72%);color:#f1c66d;font-size:33px;font-weight:1000;box-shadow:0 0 45px rgba(229,182,79,.2)}
+.wrestler-challenge-name{text-align:center;color:#e6bd69;font-size:10px;font-weight:900;letter-spacing:.2em}
+.wrestler-challenge-panel h2{text-align:center;margin:8px 0;color:#fff7e9;font-family:var(--font-serif);font-size:clamp(25px,5vw,34px);line-height:1.1}
+.wrestler-challenge-tagline{text-align:center;color:#e4c989;font-size:13px}
+.wrestler-challenge-description{text-align:center;max-width:420px;margin:20px auto;color:#c8c0b6;font-size:14px;line-height:1.6}
+.wrestler-challenge-reward,.wrestler-challenge-rules,.wrestler-challenge-progress{display:flex;flex-direction:column;gap:9px;margin:18px 0;padding:16px;border:1px solid rgba(229,182,79,.25);border-radius:12px;background:rgba(255,255,255,.035)}
+.wrestler-challenge-reward span,.wrestler-challenge-rules>strong,.wrestler-challenge-progress__labels{color:#d8b96d;font-size:10px;font-weight:900;letter-spacing:.13em}
+.wrestler-challenge-reward strong{color:#fff0c9;font-size:14px}
+.wrestler-challenge-rules span{color:#c9c0b4;font-size:12px}
+.wrestler-challenge-progress__labels,.wrestler-challenge-progress__meta{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.wrestler-challenge-progress__labels strong:last-child{color:#fff2d0}
+.wrestler-challenge-progress__track{height:11px;overflow:hidden;border-radius:20px;background:#2c2d32}
+.wrestler-challenge-progress__track span{display:block;height:100%;border-radius:20px;background:linear-gradient(90deg,#9b6a29,#f1d27c);transition:width .35s ease}
+.wrestler-challenge-progress__meta{color:#aaa095;font-size:10px}
+.wrestler-challenge-active-label{display:block;text-align:center;padding:13px;border:1px solid rgba(229,182,79,.3);border-radius:9px;color:#f0cb76;font-size:11px;font-weight:900;letter-spacing:.1em}
+.wrestler-challenge-hint{text-align:center;color:#c9c0b4;font-size:12px}
+.wrestler-challenge-accept{width:100%;justify-content:center;border:0;cursor:pointer}
+.wrestler-challenge-accept:disabled{opacity:.6;cursor:wait}
+.wrestler-challenge-toast{position:fixed;right:22px;bottom:24px;z-index:5000;max-width:min(420px,calc(100% - 44px));padding:14px 18px;border:1px solid rgba(229,182,79,.55);border-radius:10px;background:#17130e;color:#ffe8b3;font-size:13px;box-shadow:0 14px 40px rgba(0,0,0,.4)}
+:root[data-theme="light"] .wrestler-challenge-dialog{background:#f5ecdf;color:#251b13}
+:root[data-theme="light"] .wrestler-challenge-panel{background:radial-gradient(ellipse at 50% 0,rgba(189,132,45,.2),transparent 42%),linear-gradient(145deg,#fff8ed,#e9ddce)}
+:root[data-theme="light"] .wrestler-challenge-panel h2{color:#251b13}
+:root[data-theme="light"] .wrestler-challenge-description,:root[data-theme="light"] .wrestler-challenge-rules span{color:#625346}
+@media(prefers-reduced-motion:reduce){.arena-roster-card{transition:none}.wrestler-challenge-progress__track span{transition:none}}
