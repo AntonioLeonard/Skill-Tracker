@@ -724,7 +724,8 @@ test('Professor monitoring uses Edge Function exclusively without browser DB fal
     'utf8'
   );
   assert.match(monitorFnSource, /resolveWorkingServiceClient/);
-  assert.match(monitorFnSource, /settingErr/);
+  assert.match(monitorFnSource, /learnersErr/);
+  assert.match(monitorFnSource, /requestedLearnerId/);
   assert.match(monitorFnSource, /eventsRes\.error/);
   assert.match(monitorFnSource, /dbError/);
 });
