@@ -332,6 +332,10 @@ test('Professor shared-code session lifecycle with arbitrary email/address, serv
         status: 200,
         async json() {
           return {
+            learners: [
+              { id: 'l1', full_name: 'Alex Learner', email: 'alex@example.com' },
+              { id: 'l2', full_name: 'Jamie Learner', email: 'jamie@example.com' },
+            ],
             learner: { id: 'l1', full_name: 'Alex Learner' },
             skills: [{ id: 's1', user_id: 'l1', name: 'SQL', category: 'Database', current_level: 'Beginner', target_level: 'Advanced', status: 'in_progress', progress_percentage: 50, created_at: '2026-11-01T10:00:00Z' }],
             plans: [{ id: 'p1', user_id: 'l1', skill_id: 's1', title: 'SQL 12-Week Plan', start_date: '2026-11-01', target_date: '2027-01-23', objective: 'Master SQL', created_at: '2026-11-01T11:00:00Z' }],
@@ -387,6 +391,8 @@ test('Professor shared-code session lifecycle with arbitrary email/address, serv
   });
   assert.equal(error, null);
   assert.equal(snapshot.skills.length, 1);
+  assert.equal(snapshot.learners.length, 2);
+  assert.equal(snapshot.learners[1].id, 'l2');
 
   const profMetrics = computeProfessorOverviewMetrics(snapshot);
   assert.equal(profMetrics.totalSkills, 1);

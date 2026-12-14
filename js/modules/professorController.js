@@ -217,10 +217,15 @@ export function initProfessorController({ onLogout } = {}) {
 
   let refreshInFlight = null;
   let refreshQueued = false;
+  let selectedLearnerId = null;
+  let queuedLearnerId = null;
+  let selectedCalendarDate = null;
+  let calendarMonth = new Date();
 
-  async function refreshSnapshot() {
+  async function refreshSnapshot(learnerId = selectedLearnerId) {
     if (refreshInFlight) {
       refreshQueued = true;
+      queuedLearnerId = learnerId || null;
       return refreshInFlight;
     }
 
@@ -230,9 +235,12 @@ export function initProfessorController({ onLogout } = {}) {
         hideAlert(alertEl);
         setButtonLoading(refreshBtn, true, 'Refreshing...', 'Refresh');
         const { professorSession, session } = appStore.getState();
+        const targetLearnerId = queuedLearnerId ?? learnerId;
+        queuedLearnerId = null;
         const { snapshot, error } = await fetchProfessorMonitoringSnapshot({
           professorToken: professorSession?.token || '',
           accessToken: session?.access_token || '',
+          learnerId: targetLearnerId || '',
         });
         setButtonLoading(refreshBtn, false, 'Refreshing...', 'Refresh');
 
@@ -245,6 +253,7 @@ export function initProfessorController({ onLogout } = {}) {
           return;
         }
 
+        selectedLearnerId = snapshot.learner?.id || null;
         appStore.setState({ professorSnapshot: snapshot });
         renderProfessorDashboard();
       } while (refreshQueued);
@@ -815,6 +824,189 @@ export function initProfessorController({ onLogout } = {}) {
     }
   }
 
+  function localDateKey(date) {
+    const y = date.getFullYear();
+    const m = String(date.getMonth() + 1).padStart(2, '0');
+    const d = String(date.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+
+  function renderLearnerDirectory(snapshot) {
+    const list = qs('#prof-learner-list');
+    const count = qs('#prof-learner-count');
+    if (!list) return;
+    const learners = snapshot?.learners || (snapshot?.learner ? [snapshot.learner] : []);
+    const selectedId = snapshot?.learner?.id || selectedLearnerId;
+    setText(count, `${learners.length} learner${learners.length === 1 ? '' : 's'}`);
+    list.innerHTML = '';
+
+    if (!learners.length) {
+      const empty = document.createElement('p');
+      empty.className = 'table-cell-sub';
+      empty.textContent = 'No active learner accounts are available yet.';
+      list.appendChild(empty);
+      return;
+    }
+
+    for (const learner of learners) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'prof-learner-option';
+      button.classList.toggle('is-selected', learner.id === selectedId);
+      button.setAttribute('aria-pressed', String(learner.id === selectedId));
+      button.dataset.learnerId = learner.id;
+
+      const avatar = document.createElement('span');
+      avatar.className = 'prof-learner-option__avatar';
+      avatar.textContent = getInitials(learner.full_name, learner.email);
+      const identity = document.createElement('span');
+      identity.className = 'prof-learner-option__identity';
+      const name = document.createElement('strong');
+      name.textContent = learner.full_name || 'Learner';
+      const email = document.createElement('small');
+      email.textContent = learner.email || 'No email available';
+      identity.append(name, email);
+      const focus = document.createElement('span');
+      focus.className = 'prof-learner-option__focus';
+      focus.textContent = learner.learning_focus || 'Learning profile';
+      const arrow = document.createElement('span');
+      arrow.className = 'prof-learner-option__arrow';
+      arrow.textContent = learner.id === selectedId ? 'SELECTED' : 'VIEW →';
+      button.append(avatar, identity, focus, arrow);
+      list.appendChild(button);
+    }
+  }
+
+  function renderCalendarDayDetails(snapshot, dateKey) {
+    const details = qs('#prof-calendar-day-details');
+    if (!details) return;
+    details.innerHTML = '';
+    if (!dateKey) {
+      const hint = document.createElement('p');
+      hint.className = 'table-cell-sub';
+      hint.textContent = 'Select a date to inspect the learner’s daily progress.';
+      details.appendChild(hint);
+      return;
+    }
+
+    const logs = (snapshot?.dailyLogs || []).filter((log) => log.log_date === dateKey);
+    const heading = document.createElement('div');
+    heading.className = 'prof-calendar-day-details__heading';
+    const title = document.createElement('strong');
+    title.textContent = new Date(`${dateKey}T00:00:00`).toLocaleDateString(undefined, {
+      weekday: 'long', month: 'long', day: 'numeric', year: 'numeric'
+    });
+    const count = createBadge(`${logs.length} session${logs.length === 1 ? '' : 's'}`, logs.length ? 'gold' : 'neutral');
+    heading.append(title, count);
+    details.appendChild(heading);
+
+    if (!logs.length) {
+      const empty = document.createElement('p');
+      empty.className = 'table-cell-sub';
+      empty.textContent = 'No daily learning update was submitted on this date.';
+      details.appendChild(empty);
+      return;
+    }
+
+    for (const log of logs) {
+      const item = document.createElement('article');
+      item.className = 'prof-calendar-log';
+      const top = document.createElement('div');
+      top.className = 'prof-calendar-log__top';
+      const topic = document.createElement('strong');
+      topic.textContent = log.topic_learned || 'Learning session';
+      const skill = (snapshot.skills || []).find((entry) => entry.id === log.skill_id);
+      const skillBadge = createBadge(skill?.name || 'General learning', 'cream');
+      top.append(topic, skillBadge);
+      const summary = document.createElement('p');
+      summary.textContent = log.summary || 'No session summary was added.';
+      const meta = document.createElement('small');
+      meta.textContent = `${formatDuration(log.duration_minutes)} · ${log.task_status || 'Status not recorded'}`;
+      item.append(top, summary, meta);
+
+      if (log.task_id) {
+        const task = (snapshot.tasks || []).find((entry) => entry.id === log.task_id);
+        if (task) {
+          const taskLine = document.createElement('p');
+          taskLine.className = 'prof-calendar-log__task';
+          taskLine.textContent = `${task.status === 'Completed' ? '✓ Completed' : task.status}: ${task.title} · ${skill?.name || 'Skill'}`;
+          item.appendChild(taskLine);
+        }
+      }
+      if (log.difficulties) {
+        const difficulty = document.createElement('p');
+        difficulty.className = 'prof-calendar-log__difficulty';
+        difficulty.textContent = `Difficulty: ${log.difficulties}`;
+        item.appendChild(difficulty);
+      }
+      const evidence = createSafeLink(log.evidence_url, 'View evidence');
+      if (evidence) item.appendChild(evidence);
+      details.appendChild(item);
+    }
+  }
+
+  function renderLearningCalendar(snapshot) {
+    const calendar = qs('#prof-learning-calendar');
+    const monthLabel = qs('#prof-calendar-month');
+    if (!calendar || !monthLabel) return;
+
+    const year = calendarMonth.getFullYear();
+    const month = calendarMonth.getMonth();
+    monthLabel.textContent = calendarMonth.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+    calendar.innerHTML = '';
+
+    for (const day of ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']) {
+      const label = document.createElement('span');
+      label.className = 'prof-calendar-weekday';
+      label.textContent = day;
+      calendar.appendChild(label);
+    }
+
+    const firstDay = new Date(year, month, 1);
+    const startOffset = firstDay.getDay();
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const logsByDate = new Map();
+    for (const log of snapshot?.dailyLogs || []) {
+      if (!log.log_date) continue;
+      logsByDate.set(log.log_date, (logsByDate.get(log.log_date) || 0) + 1);
+    }
+
+    for (let index = 0; index < 42; index += 1) {
+      const dayNumber = index - startOffset + 1;
+      const date = new Date(year, month, dayNumber);
+      const inMonth = dayNumber >= 1 && dayNumber <= daysInMonth;
+      const key = localDateKey(date);
+      const sessions = logsByDate.get(key) || 0;
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'prof-calendar-day';
+      if (!inMonth) button.classList.add('is-outside');
+      if (key === selectedCalendarDate) button.classList.add('is-selected');
+      if (sessions) button.classList.add('has-learning');
+      button.disabled = !inMonth;
+      button.setAttribute('aria-label', `${key}: ${sessions ? `${sessions} learning updates submitted` : 'No learning update'}`);
+      button.title = sessions ? `${sessions} daily learning update(s) — select to view` : 'No daily update';
+      const number = document.createElement('span');
+      number.className = 'prof-calendar-day__number';
+      number.textContent = String(date.getDate());
+      button.appendChild(number);
+      if (sessions) {
+        const medal = document.createElement('span');
+        medal.className = 'prof-calendar-day__medal';
+        medal.textContent = '🏅';
+        button.appendChild(medal);
+        if (sessions > 1) {
+          const badge = document.createElement('small');
+          badge.className = 'prof-calendar-day__count';
+          badge.textContent = String(sessions);
+          button.appendChild(badge);
+        }
+      }
+      calendar.appendChild(button);
+    }
+    renderCalendarDayDetails(snapshot, selectedCalendarDate);
+  }
+
   function renderProfessorDashboard() {
     const {
       professorSnapshot,
@@ -862,6 +1054,9 @@ export function initProfessorController({ onLogout } = {}) {
         : 'Read-only live view synchronized via Supabase Realtime'
     );
 
+    renderLearnerDirectory(professorSnapshot);
+    renderLearningCalendar(professorSnapshot);
+
     const overview = computeProfessorOverviewMetrics(professorSnapshot);
     setText(qs('#prof-kpi-skills'), String(overview.totalSkills));
     setText(qs('#prof-kpi-plans'), String(overview.totalPlans));
@@ -898,6 +1093,30 @@ export function initProfessorController({ onLogout } = {}) {
       panel.hidden = panel.dataset.profView !== route;
     }
   }
+
+  qs('#prof-learner-list')?.addEventListener('click', (event) => {
+    const option = event.target.closest('[data-learner-id]');
+    if (!option || option.dataset.learnerId === selectedLearnerId) return;
+    selectedCalendarDate = null;
+    refreshSnapshot(option.dataset.learnerId);
+  });
+
+  qs('#prof-learning-calendar')?.addEventListener('click', (event) => {
+    const day = event.target.closest('.prof-calendar-day');
+    if (!day || day.disabled) return;
+    selectedCalendarDate = day.getAttribute('aria-label')?.slice(0, 10) || null;
+    const snapshot = appStore.getState().professorSnapshot;
+    renderLearningCalendar(snapshot);
+  });
+
+  qs('#prof-calendar-prev')?.addEventListener('click', () => {
+    calendarMonth = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() - 1, 1);
+    renderLearningCalendar(appStore.getState().professorSnapshot);
+  });
+  qs('#prof-calendar-next')?.addEventListener('click', () => {
+    calendarMonth = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + 1, 1);
+    renderLearningCalendar(appStore.getState().professorSnapshot);
+  });
 
   refreshBtn?.addEventListener('click', () => refreshSnapshot());
   logoutBtn?.addEventListener('click', () => onLogout?.());
