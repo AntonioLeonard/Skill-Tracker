@@ -836,6 +836,7 @@ export function initProfessorController({ onLogout } = {}) {
     const count = qs('#prof-learner-count');
     if (!list) return;
     const learners = snapshot?.learners || (snapshot?.learner ? [snapshot.learner] : []);
+    const selectedId = snapshot?.learner?.id || selectedLearnerId;
     setText(count, `${learners.length} learner${learners.length === 1 ? '' : 's'}`);
     list.innerHTML = '';
 
@@ -851,8 +852,8 @@ export function initProfessorController({ onLogout } = {}) {
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'prof-learner-option';
-      button.classList.toggle('is-selected', learner.id === snapshot?.learner?.id);
-      button.setAttribute('aria-pressed', String(learner.id === snapshot?.learner?.id));
+      button.classList.toggle('is-selected', learner.id === selectedId);
+      button.setAttribute('aria-pressed', String(learner.id === selectedId));
       button.dataset.learnerId = learner.id;
 
       const avatar = document.createElement('span');
@@ -870,7 +871,7 @@ export function initProfessorController({ onLogout } = {}) {
       focus.textContent = learner.learning_focus || 'Learning profile';
       const arrow = document.createElement('span');
       arrow.className = 'prof-learner-option__arrow';
-      arrow.textContent = learner.id === snapshot?.learner?.id ? 'SELECTED' : 'VIEW →';
+      arrow.textContent = learner.id === selectedId ? 'SELECTED' : 'VIEW →';
       button.append(avatar, identity, focus, arrow);
       list.appendChild(button);
     }
