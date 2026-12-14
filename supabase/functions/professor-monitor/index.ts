@@ -61,9 +61,11 @@ Deno.serve(async (req: Request) => {
 
   try {
     const serviceClient = await resolveWorkingServiceClient();
+    let requestedLearnerId: string | null = null;
 
     if (req.method === 'POST') {
       const body = await req.json().catch(() => ({}));
+      requestedLearnerId = typeof body?.learnerId === 'string' ? body.learnerId.trim() : null;
       if (body?.action && body.action !== 'snapshot') {
         return jsonResponse(
           { error: 'Professors have strictly read-only monitoring access.' },
@@ -124,42 +126,33 @@ Deno.serve(async (req: Request) => {
       }
     }
 
-    // Resolve designated monitored learner
-    const { data: setting, error: settingErr } = await serviceClient
-      .from('monitoring_settings')
-      .select('target_learner_id')
-      .eq('id', 1)
-      .maybeSingle();
+    // List every third-level learner account for the Professor's directory.
+    // The service client is only reached after the professor session is verified above.
+    const { data: learners, error: learnersErr } = await serviceClient
+      .from('profiles')
+      .select('id, full_name, email, learning_focus, weekly_goal_hours, created_at, updated_at')
+      .eq('role', 'learner')
+      .eq('account_status', 'active')
+      .order('full_name', { ascending: true });
 
-    if (settingErr) {
-      console.error('professor-monitor monitoring_settings lookup error:', settingErr);
+    if (learnersErr) {
+      console.error('professor-monitor learner directory lookup error:', learnersErr);
       return buildDbErrorResponse(
-        settingErr,
-        'Unable to load monitoring settings from the database.'
+        learnersErr,
+        'Unable to load learner accounts for Professor monitoring.'
       );
     }
 
-    let learnerId = setting?.target_learner_id || null;
-    if (!learnerId) {
-      const { data: firstLearner, error: flErr } = await serviceClient
-        .from('profiles')
-        .select('id')
-        .eq('role', 'learner')
-        .order('created_at', { ascending: true })
-        .limit(1)
-        .maybeSingle();
-      if (flErr) {
-        console.error('professor-monitor profiles lookup error:', flErr);
-        return buildDbErrorResponse(
-          flErr,
-          'Unable to load monitored learner profile from the database.'
-        );
-      }
-      learnerId = firstLearner?.id || null;
+    const learnerId = requestedLearnerId || learners?.[0]?.id || null;
+    const selectedLearner = (learners || []).find((item) => item.id === learnerId) || null;
+
+    if (requestedLearnerId && !selectedLearner) {
+      return jsonResponse({ error: 'The selected learner is unavailable or inactive.' }, 404);
     }
 
-    if (!learnerId) {
+    if (!learnerId || !selectedLearner) {
       return jsonResponse({
+        learners: learners || [],
         learner: null,
         skills: [],
         plans: [],
@@ -229,7 +222,8 @@ Deno.serve(async (req: Request) => {
     }
 
     return jsonResponse({
-      learner: learnerRes.data || null,
+      learners: learners || [],
+      learner: learnerRes.data || selectedLearner,
       skills: skillsRes.data || [],
       plans: plansRes.data || [],
       weeks: weeksRes.data || [],
