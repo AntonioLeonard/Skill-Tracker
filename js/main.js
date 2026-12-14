@@ -494,6 +494,10 @@ async function bootstrap() {
       session,
       professorSession: null,
       isRecoveryMode: false,
+      // Mark daily records as loading before subscribers (including Road to Glory)
+      // react to the new session, preventing challenge expiry checks on an empty array.
+      dailyLogs: [],
+      dailyLogsLoading: true,
     });
 
     let resolvedRole = ROLES.LEARNER;
