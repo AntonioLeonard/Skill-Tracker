@@ -299,7 +299,7 @@ function onStoreChange(state) {
 
 document.addEventListener('DOMContentLoaded', () => {
   ensureDialog();
-  document.addEventListener('click', event => {
+  document.addEventListener('click', async event => {
     const card = event.target.closest('[data-challenge-id]');
     if (card) {
       const id = card.dataset.challengeId;
