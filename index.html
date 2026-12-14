@@ -22,6 +22,7 @@
     <link rel="stylesheet" href="./css/arena-theme.css" />
     <link rel="stylesheet" href="./css/road-to-glory.css" />
     <link rel="stylesheet" href="./css/wrestler-challenges.css" />
+    <link rel="stylesheet" href="./css/professor-monitoring.css" />
     <link rel="stylesheet" href="./css/animations.css" />
   </head>
   <body>
@@ -3839,6 +3840,42 @@
                 <span id="prof-session-badge" class="badge badge--gold">Shared Access Session</span>
               </div>
             </div>
+
+            <!-- Multi-learner directory and medal calendar -->
+            <section class="prof-monitoring-hub" aria-label="Learner selection and daily activity">
+              <article class="card prof-learner-directory">
+                <div class="card__header">
+                  <div>
+                    <span class="prof-hub-eyebrow">LEARNER DIRECTORY</span>
+                    <h3 class="card__title">Choose a learner</h3>
+                    <p class="card__subtitle">Select any active learner to load their complete monitoring workspace.</p>
+                  </div>
+                  <span id="prof-learner-count" class="badge badge--gold">0 learners</span>
+                </div>
+                <div id="prof-learner-list" class="prof-learner-list" aria-live="polite">
+                  <p class="table-cell-sub">Loading learner accounts…</p>
+                </div>
+              </article>
+              <article class="card prof-activity-calendar-card">
+                <div class="card__header">
+                  <div>
+                    <span class="prof-hub-eyebrow">DAILY ACTIVITY · MEDAL BOARD</span>
+                    <h3 class="card__title">Learning consistency calendar</h3>
+                    <p class="card__subtitle">A medal marks every date with at least one saved daily learning update.</p>
+                  </div>
+                  <div class="prof-calendar-month-controls">
+                    <button id="prof-calendar-prev" class="btn btn--outline btn--icon btn--sm" type="button" aria-label="Previous month">‹</button>
+                    <strong id="prof-calendar-month" aria-live="polite"></strong>
+                    <button id="prof-calendar-next" class="btn btn--outline btn--icon btn--sm" type="button" aria-label="Next month">›</button>
+                  </div>
+                </div>
+                <div class="prof-calendar-legend"><span class="prof-calendar-legend__medal">🏅</span> Daily update submitted <span class="prof-calendar-legend__muted">· Select a medal date for details</span></div>
+                <div id="prof-learning-calendar" class="prof-learning-calendar" role="group" aria-label="Learner daily learning calendar"></div>
+                <div id="prof-calendar-day-details" class="prof-calendar-day-details" aria-live="polite">
+                  <p class="table-cell-sub">Select a date to inspect the learner’s daily progress.</p>
+                </div>
+              </article>
+            </section>
 
             <!-- 10 Professor Overview KPIs -->
             <div class="kpi-grid kpi-grid--five kpi-strip">
