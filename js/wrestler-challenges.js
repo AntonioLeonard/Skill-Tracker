@@ -245,7 +245,7 @@ async function acceptChallenge(id) {
 async function refreshProgress() {
   const state = appStore.getState();
   const userId = userIdFromState(state);
-  if (!userId) return;
+  if (!userId || state.dailyLogsLoading) return;
   for (const challenge of Object.values(CHALLENGES)) {
     const run = challengeRows[challenge.id];
     if (!run || run.status !== 'active') continue;
@@ -293,8 +293,8 @@ function onStoreChange(state) {
   ].join('|');
   if (fingerprint !== lastDataFingerprint) {
     lastDataFingerprint = fingerprint;
-    refreshProgress();
   }
+  if (!state.dailyLogsLoading) refreshProgress();
 }
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -304,12 +304,14 @@ document.addEventListener('DOMContentLoaded', () => {
     if (card) {
       const id = card.dataset.challengeId;
       activeChallenge = id;
+      await refreshProgress();
       renderChallengeDialog(CHALLENGES[id], challengeRows[id] || null);
       return;
     }
     const open = event.target.closest('[data-open-challenge]');
     if (open) {
       activeChallenge = open.dataset.openChallenge;
+      await refreshProgress();
       renderChallengeDialog(CHALLENGES[activeChallenge], challengeRows[activeChallenge] || null);
       return;
     }
