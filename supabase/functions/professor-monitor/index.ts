@@ -61,11 +61,8 @@ Deno.serve(async (req: Request) => {
 
   try {
     const serviceClient = await resolveWorkingServiceClient();
-    let requestedLearnerId: string | null = null;
-
     if (req.method === 'POST') {
       const body = await req.json().catch(() => ({}));
-      requestedLearnerId = typeof body?.learnerId === 'string' ? body.learnerId.trim() : null;
       if (body?.action && body.action !== 'snapshot') {
         return jsonResponse(
           { error: 'Professors have strictly read-only monitoring access.' },
@@ -126,33 +123,63 @@ Deno.serve(async (req: Request) => {
       }
     }
 
-    // List every third-level learner account for the Professor's directory.
-    // The service client is only reached after the professor session is verified above.
-    const { data: learners, error: learnersErr } = await serviceClient
-      .from('profiles')
-      .select('id, full_name, email, learning_focus, weekly_goal_hours, created_at, updated_at')
-      .eq('role', 'learner')
-      .eq('account_status', 'active')
-      .order('full_name', { ascending: true });
+    // Resolve exactly one designated learner for the Professor workspace.
+    // A configured Super Admin target is authoritative. If none is configured,
+    // use the oldest active learner account so newly registered accounts never
+    // silently replace the original monitored learner.
+    const { data: monitoringSettings, error: settingsErr } = await serviceClient
+      .from('monitoring_settings')
+      .select('target_learner_id')
+      .eq('id', 1)
+      .maybeSingle();
 
-    if (learnersErr) {
-      console.error('professor-monitor learner directory lookup error:', learnersErr);
+    if (settingsErr) {
+      console.error('professor-monitor monitoring settings lookup error:', settingsErr);
       return buildDbErrorResponse(
-        learnersErr,
-        'Unable to load learner accounts for Professor monitoring.'
+        settingsErr,
+        'Unable to resolve the designated learner for Professor monitoring.'
       );
     }
 
-    const learnerId = requestedLearnerId || learners?.[0]?.id || null;
-    const selectedLearner = (learners || []).find((item) => item.id === learnerId) || null;
+    const profileFields = 'id, full_name, email, learning_focus, weekly_goal_hours, created_at, updated_at';
+    let selectedLearner = null;
+    const configuredLearnerId = monitoringSettings?.target_learner_id || null;
 
-    if (requestedLearnerId && !selectedLearner) {
-      return jsonResponse({ error: 'The selected learner is unavailable or inactive.' }, 404);
+    if (configuredLearnerId) {
+      const { data, error } = await serviceClient
+        .from('profiles')
+        .select(profileFields)
+        .eq('id', configuredLearnerId)
+        .eq('role', 'learner')
+        .eq('account_status', 'active')
+        .maybeSingle();
+      if (error) {
+        console.error('professor-monitor designated learner lookup error:', error);
+        return buildDbErrorResponse(error, 'Unable to load the designated learner profile.');
+      }
+      selectedLearner = data;
     }
 
-    if (!learnerId || !selectedLearner) {
+    if (!selectedLearner) {
+      const { data, error } = await serviceClient
+        .from('profiles')
+        .select(profileFields)
+        .eq('role', 'learner')
+        .eq('account_status', 'active')
+        .order('created_at', { ascending: true })
+        .limit(1)
+        .maybeSingle();
+      if (error) {
+        console.error('professor-monitor first learner lookup error:', error);
+        return buildDbErrorResponse(error, 'Unable to load the first learner profile.');
+      }
+      selectedLearner = data;
+    }
+
+    const learnerId = selectedLearner?.id || null;
+
+    if (!learnerId) {
       return jsonResponse({
-        learners: learners || [],
         learner: null,
         skills: [],
         plans: [],
@@ -165,11 +192,6 @@ Deno.serve(async (req: Request) => {
 
     const [learnerRes, skillsRes, plansRes, weeksRes, tasksRes, logsRes, eventsRes] =
       await Promise.all([
-        serviceClient
-          .from('profiles')
-          .select('id, full_name, email, learning_focus, weekly_goal_hours, created_at, updated_at')
-          .eq('id', learnerId)
-          .maybeSingle(),
         serviceClient
           .from('skills')
           .select('id, user_id, name, category, current_level, target_level, start_date, target_date, objective, status, progress_percentage, created_at, updated_at')
@@ -206,7 +228,6 @@ Deno.serve(async (req: Request) => {
       ]);
 
     const firstErr =
-      learnerRes.error ||
       skillsRes.error ||
       plansRes.error ||
       weeksRes.error ||
@@ -223,7 +244,7 @@ Deno.serve(async (req: Request) => {
 
     return jsonResponse({
       learners: learners || [],
-      learner: learnerRes.data || selectedLearner,
+      learner: selectedLearner,
       skills: skillsRes.data || [],
       plans: plansRes.data || [],
       weeks: weeksRes.data || [],
