@@ -151,7 +151,6 @@ Deno.serve(async (req: Request) => {
         .select(profileFields)
         .eq('id', configuredLearnerId)
         .eq('role', 'learner')
-        .eq('account_status', 'active')
         .maybeSingle();
       if (error) {
         console.error('professor-monitor designated learner lookup error:', error);
@@ -243,7 +242,6 @@ Deno.serve(async (req: Request) => {
     }
 
     return jsonResponse({
-      learners: learners || [],
       learner: selectedLearner,
       skills: skillsRes.data || [],
       plans: plansRes.data || [],
