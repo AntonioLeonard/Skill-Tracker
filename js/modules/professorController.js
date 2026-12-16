@@ -217,6 +217,262 @@ export function initProfessorController({ onLogout } = {}) {
 
   let refreshInFlight = null;
   let refreshQueued = false;
+  let professorCalendarMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+  let professorCalendarModal = null;
+
+  const localIsoDate = (date) => {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  };
+
+  const dateFromIso = (value) => {
+    const match = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(String(value || ''));
+    return match ? new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3])) : null;
+  };
+
+  function ensureProfessorCalendarControls() {
+    const calendar = qs('#prof-learning-calendar');
+    const card = calendar?.closest('.prof-activity-calendar-card');
+    if (!calendar || !card || qs('#prof-calendar-start-date')) return;
+
+    const controls = document.createElement('div');
+    controls.className = 'prof-calendar-range-controls';
+    controls.innerHTML = `
+      <label class="prof-calendar-range-field">
+        <span>From date</span>
+        <input id="prof-calendar-start-date" class="input" type="date" aria-label="Calendar start date" />
+      </label>
+      <label class="prof-calendar-range-field">
+        <span>To date</span>
+        <input id="prof-calendar-end-date" class="input" type="date" aria-label="Calendar end date" />
+      </label>
+      <button id="prof-calendar-range-clear" class="btn btn--ghost btn--sm" type="button">Clear range</button>
+      <p id="prof-calendar-range-note" class="prof-calendar-range-note" aria-live="polite">Showing all saved learning dates.</p>
+    `;
+    const legend = card.querySelector('.prof-calendar-legend');
+    legend?.insertAdjacentElement('afterend', controls);
+
+    const start = qs('#prof-calendar-start-date');
+    const end = qs('#prof-calendar-end-date');
+    const clear = qs('#prof-calendar-range-clear');
+    start?.addEventListener('change', () => renderProfessorCalendar(appStore.getState().professorSnapshot));
+    end?.addEventListener('change', () => renderProfessorCalendar(appStore.getState().professorSnapshot));
+    clear?.addEventListener('click', () => {
+      if (start) start.value = '';
+      if (end) end.value = '';
+      renderProfessorCalendar(appStore.getState().professorSnapshot);
+    });
+
+    const backdrop = document.createElement('div');
+    backdrop.id = 'prof-calendar-modal-backdrop';
+    backdrop.className = 'modal-backdrop';
+    backdrop.hidden = true;
+    backdrop.innerHTML = `
+      <section class="modal prof-calendar-modal" role="dialog" aria-modal="true" aria-labelledby="prof-calendar-modal-title">
+        <div class="modal__header">
+          <div>
+            <h2 id="prof-calendar-modal-title" class="modal__title">Daily Learning Record</h2>
+            <p id="prof-calendar-modal-meta" class="modal__subtitle"></p>
+          </div>
+          <button id="prof-calendar-modal-close" type="button" class="btn btn--ghost btn--icon" aria-label="Close daily record">×</button>
+        </div>
+        <div id="prof-calendar-modal-body" class="stack-md"></div>
+        <div class="modal__footer">
+          <button id="prof-calendar-modal-done" type="button" class="btn btn--primary">Close</button>
+        </div>
+      </section>
+    `;
+    document.body.appendChild(backdrop);
+    professorCalendarModal = backdrop;
+
+    const close = () => { backdrop.hidden = true; };
+    qs('#prof-calendar-modal-close')?.addEventListener('click', close);
+    qs('#prof-calendar-modal-done')?.addEventListener('click', close);
+    backdrop.addEventListener('click', (event) => {
+      if (event.target === backdrop) close();
+    });
+    backdrop.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') close();
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && !backdrop.hidden) close();
+    });
+  }
+
+  function openProfessorCalendarDay(dateKey, records, snapshot) {
+    const backdrop = professorCalendarModal || qs('#prof-calendar-modal-backdrop');
+    const body = qs('#prof-calendar-modal-body');
+    const meta = qs('#prof-calendar-modal-meta');
+    if (!backdrop || !body || !meta) return;
+
+    meta.textContent = formatDate(dateKey);
+    body.innerHTML = '';
+    const skillsById = new Map((snapshot.skills || []).map((skill) => [skill.id, skill]));
+    const tasksById = new Map((snapshot.tasks || []).map((task) => [task.id, task]));
+
+    if (!records.length) {
+      const empty = document.createElement('p');
+      empty.className = 'table-cell-sub';
+      empty.textContent = 'No daily learning update was saved for this date.';
+      body.appendChild(empty);
+    }
+
+    for (const log of records) {
+      const skill = skillsById.get(log.skill_id);
+      const task = log.task_id ? tasksById.get(log.task_id) : null;
+      const article = document.createElement('article');
+      article.className = 'prof-calendar-modal-record';
+
+      const heading = document.createElement('div');
+      heading.className = 'prof-calendar-log__top';
+      const title = document.createElement('h3');
+      title.className = 'card__title';
+      title.textContent = log.topic_learned || 'Learning session';
+      heading.append(title, createBadge(log.task_status || 'Recorded', STATUS_VARIANT[log.task_status] || 'neutral'));
+      article.appendChild(heading);
+
+      const facts = document.createElement('dl');
+      facts.className = 'prof-calendar-record-facts';
+      const addFact = (label, value) => {
+        const wrap = document.createElement('div');
+        const dt = document.createElement('dt');
+        const dd = document.createElement('dd');
+        dt.textContent = label;
+        dd.textContent = value || 'Not provided';
+        wrap.append(dt, dd);
+        facts.appendChild(wrap);
+      };
+      addFact('Skill', skill?.name || 'Unknown skill');
+      addFact('Duration', formatDuration(log.duration_minutes));
+      addFact('Linked task', task?.title || 'General study');
+      addFact('Task status', log.task_status || 'Not specified');
+      article.appendChild(facts);
+
+      const addParagraph = (label, value, className = '') => {
+        if (!value) return;
+        const p = document.createElement('p');
+        p.className = className;
+        const strong = document.createElement('strong');
+        strong.textContent = `${label}: `;
+        p.append(strong, document.createTextNode(String(value)));
+        article.appendChild(p);
+      };
+      addParagraph('Learning summary', log.summary, 'prof-calendar-modal-copy');
+      addParagraph('Difficulties faced', log.difficulties, 'prof-calendar-modal-copy prof-calendar-modal-copy--difficulty');
+
+      const links = document.createElement('div');
+      links.className = 'log-card__links';
+      const resource = createSafeLink(log.resource_url, 'Open learning resource');
+      const evidence = createSafeLink(log.evidence_url, 'Open project evidence');
+      if (resource) links.appendChild(resource);
+      if (evidence) links.appendChild(evidence);
+      if (links.childElementCount) article.appendChild(links);
+
+      body.appendChild(article);
+    }
+
+    backdrop.hidden = false;
+    qs('#prof-calendar-modal-close')?.focus();
+  }
+
+  function renderProfessorCalendar(snapshot) {
+    const grid = qs('#prof-learning-calendar');
+    if (!grid || !snapshot) return;
+    ensureProfessorCalendarControls();
+
+    const startValue = qs('#prof-calendar-start-date')?.value || '';
+    const endValue = qs('#prof-calendar-end-date')?.value || '';
+    const note = qs('#prof-calendar-range-note');
+    const startDate = dateFromIso(startValue);
+    const endDate = dateFromIso(endValue);
+    if (startDate && endDate && startDate > endDate) {
+      if (note) note.textContent = 'The start date must be on or before the end date.';
+      grid.innerHTML = '';
+      return;
+    }
+
+    if (note) {
+      note.textContent = startValue || endValue
+        ? `Showing learning records ${startValue ? `from ${formatDate(startValue)}` : 'from the beginning'} ${endValue ? `through ${formatDate(endValue)}` : 'through the latest date'}.`
+        : 'Showing all saved learning dates.';
+    }
+
+    const logs = Array.isArray(snapshot.dailyLogs) ? snapshot.dailyLogs : [];
+    const grouped = new Map();
+    for (const log of logs) {
+      const key = String(log.log_date || '').slice(0, 10);
+      if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(key)) continue;
+      if (startValue && key < startValue) continue;
+      if (endValue && key > endValue) continue;
+      if (!grouped.has(key)) grouped.set(key, []);
+      grouped.get(key).push(log);
+    }
+
+    const year = professorCalendarMonth.getFullYear();
+    const month = professorCalendarMonth.getMonth();
+    const monthLabel = qs('#prof-calendar-month');
+    if (monthLabel) {
+      monthLabel.textContent = professorCalendarMonth.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+    }
+
+    grid.innerHTML = '';
+    const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    for (const weekday of weekdays) {
+      const label = document.createElement('span');
+      label.className = 'prof-calendar-weekday';
+      label.textContent = weekday;
+      grid.appendChild(label);
+    }
+
+    const firstWeekday = new Date(year, month, 1).getDay();
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    for (let blank = 0; blank < firstWeekday; blank += 1) {
+      const spacer = document.createElement('span');
+      spacer.className = 'prof-calendar-day is-outside';
+      spacer.setAttribute('aria-hidden', 'true');
+      grid.appendChild(spacer);
+    }
+
+    for (let day = 1; day <= daysInMonth; day += 1) {
+      const dateKey = localIsoDate(new Date(year, month, day));
+      const dayRecords = grouped.get(dateKey) || [];
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = `prof-calendar-day${dayRecords.length ? ' has-learning' : ''}`;
+      button.setAttribute('aria-label', dayRecords.length
+        ? `${formatDate(dateKey)}, ${dayRecords.length} learning update(s)`
+        : formatDate(dateKey));
+      const number = document.createElement('span');
+      number.className = 'prof-calendar-day__number';
+      number.textContent = String(day);
+      button.appendChild(number);
+      if (dayRecords.length) {
+        const medal = document.createElement('span');
+        medal.className = 'prof-calendar-day__medal';
+        medal.textContent = '🏅';
+        medal.setAttribute('aria-hidden', 'true');
+        button.appendChild(medal);
+        if (dayRecords.length > 1) {
+          const count = document.createElement('span');
+          count.className = 'prof-calendar-day__count';
+          count.textContent = String(dayRecords.length);
+          button.appendChild(count);
+        }
+      }
+      button.addEventListener('click', () => {
+        const details = qs('#prof-calendar-day-details');
+        if (details) {
+          details.textContent = dayRecords.length
+            ? `${dayRecords.length} learning update(s) recorded on ${formatDate(dateKey)}. Details opened in the record window.`
+            : `No learning update recorded on ${formatDate(dateKey)}.`;
+        }
+        openProfessorCalendarDay(dateKey, dayRecords, snapshot);
+      });
+      grid.appendChild(button);
+    }
+  }
 
   async function refreshSnapshot() {
     if (refreshInFlight) {
@@ -880,6 +1136,7 @@ export function initProfessorController({ onLogout } = {}) {
     renderCompletedTasksTable(professorSnapshot);
     renderOverallProgressBreakdown(professorSnapshot);
     renderRecentActivities(professorSnapshot);
+    renderProfessorCalendar(professorSnapshot);
     renderPlansMonitoring(professorSnapshot);
     renderDailyMonitoring(professorSnapshot);
     renderLearningHistory(professorSnapshot);
@@ -899,6 +1156,17 @@ export function initProfessorController({ onLogout } = {}) {
       panel.hidden = panel.dataset.profView !== route;
     }
   }
+
+  // The activity calendar replaces the separate Daily Learning navigation entry.
+  qs('[data-prof-route="/professor/daily"]')?.remove();
+  qs('#prof-calendar-prev')?.addEventListener('click', () => {
+    professorCalendarMonth = new Date(professorCalendarMonth.getFullYear(), professorCalendarMonth.getMonth() - 1, 1);
+    renderProfessorCalendar(appStore.getState().professorSnapshot);
+  });
+  qs('#prof-calendar-next')?.addEventListener('click', () => {
+    professorCalendarMonth = new Date(professorCalendarMonth.getFullYear(), professorCalendarMonth.getMonth() + 1, 1);
+    renderProfessorCalendar(appStore.getState().professorSnapshot);
+  });
 
   refreshBtn?.addEventListener('click', () => refreshSnapshot());
   logoutBtn?.addEventListener('click', () => onLogout?.());
