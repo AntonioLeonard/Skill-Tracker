@@ -215,6 +215,180 @@ export function initProfessorController({ onLogout } = {}) {
   const historyTypeFilter = qs('#prof-history-type');
   const historyClearBtn = qs('#prof-history-clear-btn');
 
+  const calendarGrid = qs('#prof-learning-calendar');
+  const calendarMonthLabel = qs('#prof-calendar-month');
+  const calendarStartInput = qs('#prof-calendar-start-date');
+  const calendarEndInput = qs('#prof-calendar-end-date');
+  const calendarRangeNote = qs('#prof-calendar-range-note');
+  const calendarDialog = qs('#prof-calendar-dialog');
+  const calendarDialogTitle = qs('#prof-calendar-dialog-title');
+  const calendarDialogBody = qs('#prof-calendar-dialog-body');
+  const calendarDialogClose = qs('#prof-calendar-dialog-close');
+  let calendarMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+
+  function dateKey(date) {
+    const y = date.getFullYear();
+    const m = String(date.getMonth() + 1).padStart(2, '0');
+    const d = String(date.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+
+  function renderCalendarDayDetails(date, dayLogs, snapshot) {
+    if (!calendarDialog || !calendarDialogBody || !calendarDialogTitle) return;
+    calendarDialogTitle.textContent = formatDate(date);
+    calendarDialogBody.innerHTML = '';
+
+    const skillsById = new Map((snapshot.skills || []).map((skill) => [skill.id, skill]));
+    const tasksById = new Map((snapshot.tasks || []).map((task) => [task.id, task]));
+
+    for (const log of dayLogs) {
+      const skill = skillsById.get(log.skill_id);
+      const task = log.task_id ? tasksById.get(log.task_id) : null;
+      const card = document.createElement('article');
+      card.className = 'prof-calendar-log';
+
+      const top = document.createElement('div');
+      top.className = 'prof-calendar-log__top';
+      const title = document.createElement('strong');
+      title.textContent = log.topic_learned || 'Learning session';
+      const status = createBadge(
+        log.task_status || 'Recorded',
+        STATUS_VARIANT[log.task_status] || 'neutral'
+      );
+      top.append(title, status);
+      card.appendChild(top);
+
+      const meta = document.createElement('p');
+      meta.textContent = `${skill?.name || 'Skill not available'} · ${formatDuration(log.duration_minutes)}`;
+      card.appendChild(meta);
+
+      if (task?.title) {
+        const taskLine = document.createElement('p');
+        taskLine.className = 'prof-calendar-log__task';
+        taskLine.textContent = `Linked task: ${task.title}`;
+        card.appendChild(taskLine);
+      }
+
+      if (log.summary) {
+        const summary = document.createElement('p');
+        summary.textContent = log.summary;
+        card.appendChild(summary);
+      }
+
+      if (log.difficulties) {
+        const difficulties = document.createElement('p');
+        difficulties.className = 'prof-calendar-log__difficulty';
+        difficulties.textContent = `Difficulties: ${log.difficulties}`;
+        card.appendChild(difficulties);
+      }
+
+      const links = document.createElement('div');
+      links.className = 'btn-group';
+      const resource = createSafeLink(log.resource_url, 'Learning resource');
+      const evidence = createSafeLink(log.evidence_url, 'Evidence');
+      if (resource) links.appendChild(resource);
+      if (evidence) links.appendChild(evidence);
+      if (links.childElementCount) card.appendChild(links);
+
+      const timestamp = document.createElement('small');
+      timestamp.textContent = `Saved ${formatDate(log.created_at)}`;
+      card.appendChild(timestamp);
+      calendarDialogBody.appendChild(card);
+    }
+
+    if (typeof calendarDialog.showModal === 'function') {
+      if (!calendarDialog.open) calendarDialog.showModal();
+    } else {
+      calendarDialog.setAttribute('open', '');
+    }
+  }
+
+  function renderProfessorCalendar(snapshot) {
+    if (!calendarGrid || !calendarMonthLabel) return;
+    calendarGrid.innerHTML = '';
+
+    const startDate = calendarStartInput?.value || '';
+    const endDate = calendarEndInput?.value || '';
+    const invalidRange = Boolean(startDate && endDate && startDate > endDate);
+    if (calendarRangeNote) {
+      calendarRangeNote.textContent = invalidRange
+        ? 'The start date must be on or before the end date. Please correct the range.'
+        : startDate || endDate
+          ? `Showing selectable dates${startDate ? ` from ${formatDate(startDate)}` : ''}${endDate ? ` through ${formatDate(endDate)}` : ''}.`
+          : 'Choose an optional date range, or browse the calendar month by month.';
+      calendarRangeNote.classList.toggle('is-error', invalidRange);
+    }
+
+    const logsByDate = new Map();
+    for (const log of snapshot.dailyLogs || []) {
+      const key = String(log.log_date || '').slice(0, 10);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(key)) continue;
+      if (!logsByDate.has(key)) logsByDate.set(key, []);
+      logsByDate.get(key).push(log);
+    }
+
+    calendarMonthLabel.textContent = calendarMonth.toLocaleDateString(undefined, {
+      month: 'long',
+      year: 'numeric',
+    });
+
+    for (const day of ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']) {
+      const weekday = document.createElement('span');
+      weekday.className = 'prof-calendar-weekday';
+      weekday.textContent = day;
+      calendarGrid.appendChild(weekday);
+    }
+
+    const firstWeekday = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth(), 1).getDay();
+    const daysInMonth = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + 1, 0).getDate();
+    for (let blank = 0; blank < firstWeekday; blank += 1) {
+      const spacer = document.createElement('span');
+      spacer.className = 'prof-calendar-day-spacer';
+      spacer.setAttribute('aria-hidden', 'true');
+      calendarGrid.appendChild(spacer);
+    }
+
+    for (let day = 1; day <= daysInMonth; day += 1) {
+      const date = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth(), day);
+      const key = dateKey(date);
+      const dayLogs = logsByDate.get(key) || [];
+      const inRange = (!startDate || key >= startDate) && (!endDate || key <= endDate);
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'prof-calendar-day';
+      button.disabled = invalidRange || !inRange || dayLogs.length === 0;
+      if (dayLogs.length) button.classList.add('has-learning');
+      button.setAttribute(
+        'aria-label',
+        `${formatDate(key)}: ${dayLogs.length} daily learning update${dayLogs.length === 1 ? '' : 's'}`
+      );
+
+      const number = document.createElement('span');
+      number.className = 'prof-calendar-day__number';
+      number.textContent = String(day);
+      button.appendChild(number);
+
+      if (dayLogs.length) {
+        const medal = document.createElement('span');
+        medal.className = 'prof-calendar-day__medal';
+        medal.textContent = '🏅';
+        medal.setAttribute('aria-hidden', 'true');
+        button.appendChild(medal);
+        if (dayLogs.length > 1) {
+          const count = document.createElement('span');
+          count.className = 'prof-calendar-day__count';
+          count.textContent = String(dayLogs.length);
+          button.appendChild(count);
+        }
+      }
+
+      if (dayLogs.length && inRange && !invalidRange) {
+        button.addEventListener('click', () => renderCalendarDayDetails(key, dayLogs, snapshot));
+      }
+      calendarGrid.appendChild(button);
+    }
+  }
+
   let refreshInFlight = null;
   let refreshQueued = false;
 
@@ -863,6 +1037,8 @@ export function initProfessorController({ onLogout } = {}) {
     );
 
 
+    renderProfessorCalendar(professorSnapshot);
+
     const overview = computeProfessorOverviewMetrics(professorSnapshot);
     setText(qs('#prof-kpi-skills'), String(overview.totalSkills));
     setText(qs('#prof-kpi-plans'), String(overview.totalPlans));
@@ -899,6 +1075,26 @@ export function initProfessorController({ onLogout } = {}) {
       panel.hidden = panel.dataset.profView !== route;
     }
   }
+
+  qs('#prof-calendar-prev')?.addEventListener('click', () => {
+    calendarMonth = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() - 1, 1);
+    renderProfessorCalendar(appStore.getState().professorSnapshot || {});
+  });
+  qs('#prof-calendar-next')?.addEventListener('click', () => {
+    calendarMonth = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + 1, 1);
+    renderProfessorCalendar(appStore.getState().professorSnapshot || {});
+  });
+  calendarStartInput?.addEventListener('change', () => renderProfessorCalendar(appStore.getState().professorSnapshot || {}));
+  calendarEndInput?.addEventListener('change', () => renderProfessorCalendar(appStore.getState().professorSnapshot || {}));
+  qs('#prof-calendar-range-clear')?.addEventListener('click', () => {
+    if (calendarStartInput) calendarStartInput.value = '';
+    if (calendarEndInput) calendarEndInput.value = '';
+    renderProfessorCalendar(appStore.getState().professorSnapshot || {});
+  });
+  calendarDialogClose?.addEventListener('click', () => calendarDialog?.close?.());
+  calendarDialog?.addEventListener('click', (event) => {
+    if (event.target === calendarDialog) calendarDialog.close?.();
+  });
 
   refreshBtn?.addEventListener('click', () => refreshSnapshot());
   logoutBtn?.addEventListener('click', () => onLogout?.());
