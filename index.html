@@ -3742,13 +3742,6 @@
               </svg>
               <span>12-Week Plans</span>
             </a>
-            <a href="#/professor/daily" class="nav-item prof-nav-item" data-prof-route="/professor/daily">
-              <svg class="nav-item__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <circle cx="12" cy="12" r="9" />
-                <polyline points="12 7 12 12 15 14" />
-              </svg>
-              <span>Daily Learning</span>
-            </a>
             <a href="#/professor/weekly" class="nav-item prof-nav-item" data-prof-route="/professor/weekly">
               <svg class="nav-item__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
@@ -3841,27 +3834,14 @@
               </div>
             </div>
 
-            <!-- Multi-learner directory and medal calendar -->
-            <section class="prof-monitoring-hub" aria-label="Learner selection and daily activity">
-              <article class="card prof-learner-directory">
-                <div class="card__header">
-                  <div>
-                    <span class="prof-hub-eyebrow">LEARNER DIRECTORY</span>
-                    <h3 class="card__title">Choose a learner</h3>
-                    <p class="card__subtitle">Select any active learner to load their complete monitoring workspace.</p>
-                  </div>
-                  <span id="prof-learner-count" class="badge badge--gold">0 learners</span>
-                </div>
-                <div id="prof-learner-list" class="prof-learner-list" aria-live="polite">
-                  <p class="table-cell-sub">Loading learner accounts…</p>
-                </div>
-              </article>
+            <!-- Single-learner medal calendar: Tony's daily learning records -->
+            <section class="prof-monitoring-calendar-section" aria-label="Tony Leonard daily learning calendar">
               <article class="card prof-activity-calendar-card">
-                <div class="card__header">
+                <div class="card__header prof-calendar-card-header">
                   <div>
-                    <span class="prof-hub-eyebrow">DAILY ACTIVITY · MEDAL BOARD</span>
-                    <h3 class="card__title">Learning consistency calendar</h3>
-                    <p class="card__subtitle">A medal marks every date with at least one saved daily learning update.</p>
+                    <span class="prof-hub-eyebrow">DAILY ACTIVITY · CHAMPIONSHIP BOARD</span>
+                    <h3 class="card__title">Daily Learning Calendar</h3>
+                    <p class="card__subtitle">A championship medal marks each date with a saved learning update from Tony Leonard.</p>
                   </div>
                   <div class="prof-calendar-month-controls">
                     <button id="prof-calendar-prev" class="btn btn--outline btn--icon btn--sm" type="button" aria-label="Previous month">‹</button>
@@ -3869,13 +3849,35 @@
                     <button id="prof-calendar-next" class="btn btn--outline btn--icon btn--sm" type="button" aria-label="Next month">›</button>
                   </div>
                 </div>
-                <div class="prof-calendar-legend"><span class="prof-calendar-legend__medal">🏅</span> Daily update submitted <span class="prof-calendar-legend__muted">· Select a medal date for details</span></div>
-                <div id="prof-learning-calendar" class="prof-learning-calendar" role="group" aria-label="Learner daily learning calendar"></div>
-                <div id="prof-calendar-day-details" class="prof-calendar-day-details" aria-live="polite">
-                  <p class="table-cell-sub">Select a date to inspect the learner’s daily progress.</p>
+                <div class="prof-calendar-range-controls">
+                  <div class="form-group">
+                    <label for="prof-calendar-start-date" class="form-label">Start date</label>
+                    <input id="prof-calendar-start-date" type="date" class="input" />
+                  </div>
+                  <div class="form-group">
+                    <label for="prof-calendar-end-date" class="form-label">End date</label>
+                    <input id="prof-calendar-end-date" type="date" class="input" />
+                  </div>
+                  <button id="prof-calendar-range-clear" class="btn btn--ghost btn--sm" type="button">Clear range</button>
                 </div>
+                <p id="prof-calendar-range-note" class="prof-calendar-range-note" aria-live="polite">Choose an optional date range, or browse the calendar month by month.</p>
+                <div class="prof-calendar-legend"><span class="prof-calendar-legend__medal" aria-hidden="true">🏅</span> Daily update submitted <span class="prof-calendar-legend__muted">· Select a medal date to inspect the saved details</span></div>
+                <div id="prof-learning-calendar" class="prof-learning-calendar" role="group" aria-label="Tony Leonard daily learning calendar"></div>
               </article>
             </section>
+
+            <dialog id="prof-calendar-dialog" class="prof-calendar-dialog" aria-labelledby="prof-calendar-dialog-title">
+              <div class="prof-calendar-dialog__surface">
+                <div class="prof-calendar-dialog__header">
+                  <div>
+                    <span class="prof-hub-eyebrow">CHAMPIONSHIP DAILY RECORD</span>
+                    <h3 id="prof-calendar-dialog-title" class="card__title">Learning update</h3>
+                  </div>
+                  <button id="prof-calendar-dialog-close" class="btn btn--outline btn--icon btn--sm" type="button" aria-label="Close daily learning details">×</button>
+                </div>
+                <div id="prof-calendar-dialog-body" class="prof-calendar-dialog__body"></div>
+              </div>
+            </dialog>
 
             <!-- 10 Professor Overview KPIs -->
             <div class="kpi-grid kpi-grid--five kpi-strip">
