@@ -123,10 +123,9 @@ Deno.serve(async (req: Request) => {
       }
     }
 
-    // Resolve exactly one designated learner for the Professor workspace.
-    // A configured Super Admin target is authoritative. If none is configured,
-    // use the oldest active learner account so newly registered accounts never
-    // silently replace the original monitored learner.
+    // Resolve one designated learner for this Professor workspace.
+    // A configured target remains visible in read-only monitoring even when suspended;
+    // this does not reactivate the account or permit learner writes.
     const { data: monitoringSettings, error: settingsErr } = await serviceClient
       .from('monitoring_settings')
       .select('target_learner_id')
@@ -142,8 +141,8 @@ Deno.serve(async (req: Request) => {
     }
 
     const profileFields = 'id, full_name, email, learning_focus, weekly_goal_hours, created_at, updated_at';
-    let selectedLearner = null;
     const configuredLearnerId = monitoringSettings?.target_learner_id || null;
+    let selectedLearner = null;
 
     if (configuredLearnerId) {
       const { data, error } = await serviceClient
@@ -151,8 +150,8 @@ Deno.serve(async (req: Request) => {
         .select(profileFields)
         .eq('id', configuredLearnerId)
         .eq('role', 'learner')
-        .eq('account_status', 'active')
         .maybeSingle();
+
       if (error) {
         console.error('professor-monitor designated learner lookup error:', error);
         return buildDbErrorResponse(error, 'Unable to load the designated learner profile.');
@@ -165,19 +164,18 @@ Deno.serve(async (req: Request) => {
         .from('profiles')
         .select(profileFields)
         .eq('role', 'learner')
-        .eq('account_status', 'active')
         .order('created_at', { ascending: true })
         .limit(1)
         .maybeSingle();
+
       if (error) {
         console.error('professor-monitor first learner lookup error:', error);
-        return buildDbErrorResponse(error, 'Unable to load the first learner profile.');
+        return buildDbErrorResponse(error, 'Unable to load the designated learner profile.');
       }
       selectedLearner = data;
     }
 
     const learnerId = selectedLearner?.id || null;
-
     if (!learnerId) {
       return jsonResponse({
         learner: null,
@@ -243,7 +241,6 @@ Deno.serve(async (req: Request) => {
     }
 
     return jsonResponse({
-      learners: learners || [],
       learner: selectedLearner,
       skills: skillsRes.data || [],
       plans: plansRes.data || [],
