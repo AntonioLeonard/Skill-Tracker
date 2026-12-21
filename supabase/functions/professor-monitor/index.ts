@@ -188,7 +188,7 @@ Deno.serve(async (req: Request) => {
       });
     }
 
-    const [learnerRes, skillsRes, plansRes, weeksRes, tasksRes, logsRes, eventsRes] =
+    const [skillsRes, plansRes, weeksRes, tasksRes, logsRes, eventsRes] =
       await Promise.all([
         serviceClient
           .from('skills')
