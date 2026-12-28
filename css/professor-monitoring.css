@@ -130,3 +130,53 @@
   .prof-calendar-day-spacer { min-height: 44px; }
   .prof-calendar-range-controls .form-group { flex: 1 1 100%; }
 }
+
+
+/* Calendar day contrast — readable in both Arena appearances. */
+.prof-calendar-weekday {
+  color: #756b5c !important;
+  font-weight: 850;
+  text-shadow: none;
+}
+.prof-calendar-day {
+  color: #f7f1e7 !important;
+  background: rgba(12, 16, 24, .78) !important;
+  border-color: rgba(220, 202, 170, .38) !important;
+  box-shadow: inset 0 1px rgba(255,255,255,.07), 0 3px 12px rgba(0,0,0,.12);
+}
+.prof-calendar-day__number {
+  color: #fffaf0 !important;
+  font-size: .9rem;
+  font-weight: 850;
+  text-shadow: 0 1px 3px rgba(0,0,0,.7);
+}
+.prof-calendar-day.has-learning {
+  color: #fff5dc !important;
+  border-color: #e4b84e !important;
+  background: linear-gradient(145deg,rgba(151,103,25,.42),rgba(37,31,22,.88)) !important;
+}
+.prof-calendar-day.has-learning .prof-calendar-day__number { color:#ffe6a1 !important; }
+.prof-calendar-day:disabled:not(.has-learning) { opacity: .82 !important; }
+.prof-calendar-day.has-learning:disabled { opacity: 1 !important; }
+html[data-theme="light"] .prof-calendar-weekday {
+  color: #4a4034 !important;
+}
+html[data-theme="light"] .prof-calendar-day {
+  color: #24201b !important;
+  background: rgba(255,255,255,.94) !important;
+  border-color: rgba(89,70,42,.3) !important;
+  box-shadow: inset 0 1px rgba(255,255,255,.95), 0 3px 12px rgba(35,28,19,.08);
+}
+html[data-theme="light"] .prof-calendar-day__number {
+  color: #211b14 !important;
+  text-shadow: none;
+}
+html[data-theme="light"] .prof-calendar-day.has-learning {
+  color: #241908 !important;
+  background: linear-gradient(145deg,#fff0bd,#f4d98e) !important;
+  border-color: #9d6c18 !important;
+}
+html[data-theme="light"] .prof-calendar-day.has-learning .prof-calendar-day__number {
+  color: #5a3708 !important;
+}
+html[data-theme="light"] .prof-calendar-day:disabled:not(.has-learning) { opacity: 1 !important; }
