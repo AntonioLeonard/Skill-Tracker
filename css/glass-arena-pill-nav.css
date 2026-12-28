@@ -172,7 +172,7 @@ label, .form-label { color: #c6b8a4 !important; }
   background:
     linear-gradient(90deg,rgba(5,7,12,.93) 0%,rgba(7,9,15,.72) 45%,rgba(9,10,17,.46) 100%),
     linear-gradient(0deg,rgba(7,8,13,.5),rgba(7,8,13,.12)),
-    url('https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&w=2000&q=85') center 48%/cover !important;
+    url('https://www.wwe.com/f/styles/gallery_img_l/public/2026/01/002_RAW_01122026JM_27170.jpg') center 48%/cover !important;
   animation: gaArenaDrift 28s ease-in-out infinite alternate;
   border-color: rgba(240,198,106,.55) !important;
 }
@@ -222,4 +222,37 @@ a:not(.btn):not(.arena-action):not(.arena-pill-nav__item):not(.arena-pill-nav__b
 @media (prefers-reduced-motion:reduce) {
   .arena-main-event { animation:none !important; }
   .arena-pill-nav__item,.card,.arena-medal,.arena-roster-card { transition:none !important; }
+}
+
+/* WWE Superstar imagery for the interactive challenge cards. */
+.arena-roster-card--taker {
+  background-image: linear-gradient(0deg,rgba(4,5,9,.98),rgba(4,5,9,.12) 82%),url('https://i.imgur.com/ce6gPbQ.jpg') !important;
+  background-position:center 25% !important;
+}
+.arena-roster-card--cena {
+  background-image: linear-gradient(0deg,rgba(4,5,9,.98),rgba(4,5,9,.12) 82%),url('https://cms.eu-central-1.linodeobjects.com/image/2025/12/23a5d4cb-998d-4c97-94fc-bd55ff38f337.jpg') !important;
+  background-position:center 24% !important;
+}
+.arena-roster-card--roman {
+  background-image: linear-gradient(0deg,rgba(4,5,9,.98),rgba(4,5,9,.12) 82%),url('https://www.wwe.com/f/styles/wwe_1_1_540/public/all/2023/06/Roman_Reigns_PROFILE--cf0a9c5af594c1d401fab44149d4a500.png') !important;
+  background-position:center 20% !important;
+}
+.arena-roster-card--cody {
+  background-image: linear-gradient(0deg,rgba(4,5,9,.98),rgba(4,5,9,.12) 82%),url('https://www.wwe.com/f/styles/talent_champion_lg/public/all/2022/04/CODY_RHODES_Profile--c362b89cfb048a40f775cd6f5a237cde.png') !important;
+  background-position:center 20% !important;
+}
+.arena-roster-card { background-size:cover !important; background-repeat:no-repeat !important; }
+.arena-roster-card__portrait { opacity:.15; font-size:42px; }
+body[data-arena-route="/skills"] { background-image:radial-gradient(ellipse at 82% 14%,rgba(37,93,145,.17),transparent 36%),url('https://www.wwe.com/f/styles/gallery_img_l/public/2025/03/BELFAST_03222025gd_0003--39e29c7371d5de1f3ac956f142ac9c32.jpg') !important; }
+body[data-arena-route="/planner"] { background-image:radial-gradient(ellipse at 18% 10%,rgba(173,42,52,.18),transparent 36%),url('https://www.wwe.com/f/styles/gallery_img_l/public/2026/01/002_RAW_01122026JM_27170.jpg') !important; }
+body[data-arena-route="/practice"] { background-image:radial-gradient(ellipse at 75% 12%,rgba(220,165,69,.16),transparent 35%),url('https://www.wwe.com/f/styles/gallery_img_l/public/all/2025/03/BELFAST_03222025gd_0003--39e29c7371d5de1f3ac956f142ac9c32.jpg') !important; }
+body[data-arena-route="/analytics"] { background-image:radial-gradient(ellipse at 12% 16%,rgba(49,110,153,.16),transparent 35%),url('https://images2.minutemediacdn.com/image/upload/c_fill%2Cw_1200%2Car_1%3A1%2Cf_auto%2Cq_auto%2Cg_auto/images/voltaxMediaLibrary/mmsport/mma_knockout/01j0vqjw0why6ys2zs18.jpg') !important; }
+body[data-arena-route="/profile"] { background-image:radial-gradient(ellipse at 80% 12%,rgba(169,31,44,.15),transparent 35%),url('https://www.wwe.com/f/styles/gallery_img_l/public/2026/01/002_RAW_01122026JM_27170.jpg') !important; }
+body[data-arena-route^="/professor"] { background-image:radial-gradient(ellipse at 80% 10%,rgba(40,100,143,.14),transparent 36%),url('https://www.wwe.com/f/styles/gallery_img_l/public/all/2025/03/BELFAST_03222025gd_0003--39e29c7371d5de1f3ac956f142ac9c32.jpg') !important; }
+body[data-arena-route^="/admin"] { background-image:radial-gradient(ellipse at 80% 10%,rgba(169,31,44,.16),transparent 36%),url('https://www.wwe.com/f/styles/gallery_img_l/public/2026/01/002_RAW_01122026JM_27170.jpg') !important; }
+body[data-arena-route] { background-size:cover,cover !important; background-attachment:fixed !important; background-position:center,center 42% !important; }
+body[data-arena-route] .main-content { position:relative; }
+body[data-arena-route] .main-content:before {
+  content:""; position:fixed; inset:0; z-index:-1; pointer-events:none;
+  background:linear-gradient(180deg,rgba(7,9,14,.78),rgba(7,9,14,.91) 62%,rgba(7,9,14,.97));
 }
