@@ -496,7 +496,6 @@ export function initAuthController({
   // 5. Learner Logout Buttons (handled via centralized onLogout)
   const logoutButtons = [
     qs('#sidebar-logout-btn'),
-    qs('#profile-logout-btn'),
   ].filter(Boolean);
 
   for (const btn of logoutButtons) {
