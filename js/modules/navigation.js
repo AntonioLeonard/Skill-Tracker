@@ -70,10 +70,10 @@ export function initNavigation() {
     const role = document.createElement('span');
     role.className = 'arena-pill-nav__role';
     role.textContent = roleLabel;
-    nav.append(brand, track, role);
+    nav.append(brand, track);
 
     // Keep the existing role-specific logout handlers, but place their buttons
-    // in the visible top navigation rather than the hidden side menu.
+    // directly beside the module links in the visible top navigation.
     const logoutButton = qs(sidebarSelector).querySelector(
       '#sidebar-logout-btn, #admin-nav-logout-btn, #prof-logout-btn'
     );
@@ -85,6 +85,7 @@ export function initNavigation() {
       else logoutButton.textContent = 'Sign out';
       nav.appendChild(logoutButton);
     }
+    nav.appendChild(role);
 
     topbar.insertBefore(nav, topbar.firstChild);
   }
