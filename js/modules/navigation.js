@@ -79,6 +79,7 @@ export function initNavigation() {
   mountArenaPillNav('#professor-shell', '#prof-sidebar', 'FACULTY MONITOR');
 
   function syncPillNav(activeRoute) {
+    document.body.dataset.arenaRoute = activeRoute || '/';
     for (const item of qsa('.arena-pill-nav__item')) {
       const target = item.dataset.pillHref;
       const active = target === activeRoute || (activeRoute.startsWith('/skill-detail') && target === '/skills');
