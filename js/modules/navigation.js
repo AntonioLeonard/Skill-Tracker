@@ -30,6 +30,67 @@ export function initNavigation() {
   const sidebarToggleBtn = qs('#sidebar-toggle-btn');
   const sidebarCloseBtn = qs('#sidebar-close-btn');
 
+  // Build a glass PillNav from the existing role navigation links. The original
+  // links remain the source of truth, so hashes, permissions and route handlers stay unchanged.
+  function mountArenaPillNav(shellSelector, sidebarSelector, roleLabel) {
+    const shell = qs(shellSelector);
+    const sidebarNav = qs(`${sidebarSelector} .sidebar__nav`);
+    const topbar = qs(`${shellSelector} .topbar`);
+    if (!shell || !sidebarNav || !topbar || topbar.querySelector('.arena-pill-nav')) return;
+
+    const nav = document.createElement('nav');
+    nav.className = 'arena-pill-nav';
+    nav.setAttribute('aria-label', `${roleLabel} navigation`);
+
+    const brand = document.createElement('a');
+    brand.className = 'arena-pill-nav__brand';
+    brand.href = sidebarSelector === '#sidebar' ? '#/' : sidebarSelector === '#admin-sidebar' ? '#/admin' : '#/professor';
+    brand.innerHTML = '<span class="arena-pill-nav__crest" aria-hidden="true">★</span><span class="arena-pill-nav__brand-copy"><strong>SKILL TRACKER</strong><small>ROAD TO GLORY</small></span>';
+
+    const track = document.createElement('div');
+    track.className = 'arena-pill-nav__track';
+    const links = [...sidebarNav.querySelectorAll('a[href^="#/"]')];
+    links.forEach((source) => {
+      const item = document.createElement('a');
+      item.className = 'arena-pill-nav__item';
+      item.href = source.getAttribute('href');
+      item.dataset.pillHref = item.href.split('#').pop() || '/';
+      const icon = source.querySelector('svg');
+      if (icon) {
+        const iconClone = icon.cloneNode(true);
+        iconClone.removeAttribute('class');
+        item.appendChild(iconClone);
+      }
+      const label = document.createElement('span');
+      label.textContent = source.querySelector('span:last-child')?.textContent?.trim() || source.textContent.trim();
+      item.appendChild(label);
+      track.appendChild(item);
+    });
+
+    const role = document.createElement('span');
+    role.className = 'arena-pill-nav__role';
+    role.textContent = roleLabel;
+    nav.append(brand, track, role);
+    topbar.insertBefore(nav, topbar.firstChild);
+  }
+
+  mountArenaPillNav('#workspace-shell', '#sidebar', 'LEARNER ARENA');
+  mountArenaPillNav('#admin-shell', '#admin-sidebar', 'COMMAND CENTER');
+  mountArenaPillNav('#professor-shell', '#prof-sidebar', 'FACULTY MONITOR');
+
+  function syncPillNav(activeRoute) {
+    document.body.dataset.arenaRoute = activeRoute || '/';
+    for (const item of qsa('.arena-pill-nav__item')) {
+      const target = item.dataset.pillHref;
+      const active = target === activeRoute || (activeRoute.startsWith('/skill-detail') && target === '/skills');
+      item.classList.toggle('is-active', active);
+      if (active) item.setAttribute('aria-current', 'page');
+      else item.removeAttribute('aria-current');
+    }
+  }
+  window.addEventListener('hashchange', () => syncPillNav(window.location.hash.replace(/^#/, '') || '/'));
+  syncPillNav(window.location.hash.replace(/^#/, '') || '/');
+
   function setMobileSidebarOpen(isOpen) {
     if (sidebar) sidebar.classList.toggle('is-open', isOpen);
     if (sidebarBackdrop) sidebarBackdrop.classList.toggle('is-visible', isOpen);
