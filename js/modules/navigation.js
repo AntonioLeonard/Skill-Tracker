@@ -74,12 +74,15 @@ export function initNavigation() {
 
     // Keep the existing role-specific logout handlers, but place their buttons
     // in the visible top navigation rather than the hidden side menu.
-    const logoutButton = sidebarNav.querySelector('#admin-nav-logout-btn, #prof-logout-btn');
+    const logoutButton = qs(sidebarSelector).querySelector(
+      '#sidebar-logout-btn, #admin-nav-logout-btn, #prof-logout-btn'
+    );
     if (logoutButton) {
       logoutButton.classList.add('arena-pill-nav__logout');
       logoutButton.setAttribute('aria-label', 'Sign out of Skill Tracker');
       const logoutLabel = logoutButton.querySelector('span');
       if (logoutLabel) logoutLabel.textContent = 'Sign out';
+      else logoutButton.textContent = 'Sign out';
       nav.appendChild(logoutButton);
     }
 
